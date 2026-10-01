@@ -1,0 +1,28 @@
+# 运行必需依赖（A 维护，只列"顶层直接依赖"并锁定版本）
+# 精确到传递依赖的完整锁定见 requirements.lock.txt
+# 说明：Python 3.14 环境下这些包均已验证有可用 wheel（含 cp314 / abi3）
+
+# --- Web 服务 ---
+fastapi==0.142.2
+uvicorn==0.54.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+python-multipart==0.0.32
+
+# --- HTTP 客户端（LLM 调用 / 前端调后端 / 评测脚本） ---
+httpx==0.28.1
+requests==2.34.2
+
+# --- 前端 ---
+streamlit==1.64.0
+pandas==3.0.6
+
+# --- 数据与检索（当前基线；B/C 在此基础上扩展） ---
+sqlalchemy==2.1.1
+duckdb==1.5.6
+pypdf==6.19.0
+rank-bm25==0.2.2
+jieba==0.42.1
+
+# --- 其他 ---
+python-dotenv==1.2.4

@@ -1,0 +1,13 @@
+# 机器学习/向量检索可选依赖（C 同学按需安装）
+#   pip install -r requirements-ml.txt
+#
+# 注意（Python 3.14 实测结论）：
+#   - chromadb 1.5.9 自带 abi3 wheel，已实测可装（会带上 onnxruntime / tokenizers）
+#   - faiss-cpu 1.15.1 有 cp314 wheel，已实测可装
+#   - sentence-transformers 会拉 torch（>2GB）。**一周赛程不建议**：
+#     优先用 LLM API 做 embedding + faiss 本地索引，省下下载/加载时间与演示风险。
+#     确需本地模型时再解开下面这行：
+# sentence-transformers==6.1.0
+
+chromadb==1.5.9
+faiss-cpu==1.15.1
