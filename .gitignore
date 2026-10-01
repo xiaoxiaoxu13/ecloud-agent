@@ -1,41 +1,10 @@
-# ============================ Python ============================
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-
-# ============================ 密钥（严禁提交） ============================
 .env
-.env.local
-.streamlit/secrets.toml
-
-# ============================ 运行时产物 ============================
-logs/
-*.log
-data/traces/
-seed_out.log
-
-# ============================ 数据 ============================
-# 演示数据库不入库：靠 data/db/schema.sql + scripts/seed_db.py 一键复现
-# （评委/队友 clone 后跑一条命令即可重建，不依赖不可审计的二进制文件）
-data/vector_store/
-data/db/*.sqlite
-data/db/*.sqlite3
-data/db/*.db
-
-# ============================ 工具临时目录 ============================
-.tmp-pip/
-.pytest-tmp/
-.tmp/
-# pytest 无法创建 .pytest_cache 时会退回在 cwd 建临时目录
-pytest-cache-files-*/
-
-# ============================ 编辑器 / 系统 ============================
+.venv/
+__pycache__/
+*.pyc
 .idea/
 .vscode/
-.DS_Store
-Thumbs.db
+data/vector_store/
+data/traces/
+*.log
+.pytest_cache/
