@@ -116,10 +116,10 @@ data/
   db/demo.sqlite                 演示库（.gitignore，由 scripts/seed_db.py 重建）
   schema_description.json        中文别名 / 枚举 / 指标口径 —— Schema Linking 的依据
   docs/*.md                      原有 Markdown 文档（当前 PDF 向量检索尚未纳入）
-  docs/travel_policy.pdf         Day1 差旅制度示例 PDF：1 页、5 个切片
+  docs/travel_policy.pdf          差旅制度示例 PDF：1 页、5 个切片
   vector_store/                  Chroma 向量库及模型缓存（不提交 Git，可重建）
   eval/questions.jsonl           31 条评测问题，其中新增 C 的 10 道 Day1 RAG 问题
-  eval/c_rag_day1_results.json    C 的 Day1 RAG 自测结果、来源复核说明及依赖版本
+  eval/c_rag_day1_results.json    C 的 RAG 基础自测结果、来源复核说明及依赖版本
   traces/                        推理链路落盘（自动生成）
 scripts/
   start_api.sh/.bat        启动后端（端口预检查 + 从任意目录可用）
@@ -164,15 +164,18 @@ python scripts/run_eval.py                  # 一键评测（需后端已启动�
 
 ---
 
-## 六、当前进度（Day1 结束）
+## 六、当前进度
 
 - ✅ 前后端全链路可跑：问数（真数据）、文档问答（真检索）、混合查询、澄清反问四条路径
 - ✅ 可解释性：SQL、Schema Linking 证据、检索片段与得分、引用溯源、工具调用链时间轴、置信度
 - ✅ 推理链路落盘 + 回放接口；未捕获异常降级为结构化响应（不会 500 黑屏）
 - ✅ 20 题评测集 + 一键评测脚本；24 项自动化测试
 - 🚧 待 B：LLM 驱动的 NL2SQL（Schema Linking → 生成 → 校验 → 自修复）
-- ✅ C 的 Day1 RAG：已实现 PyMuPDF 文本、页码和标题层级提取，Chroma 向量检索、规则重排，以及调用现有 LLM 封装生成答案和引用。
+- ✅ C 的 RAG 基础实现：已实现 PyMuPDF 文本、页码和标题层级提取，Chroma 向量检索、规则重排，以及调用现有 LLM 封装生成答案和引用。
 - ✅ C 的自测：在 1 篇示例 PDF、10 道问题、top_k=2 的条件下，检索命中、预期答案匹配和引用编号有效均为 10/10；全部使用真实 DeepSeek 生成，平均耗时约 3.64 秒。
 - ✅ C 的来源复核：10 条答案与引用片段的助手复核通过，尚未做独立人工复核；RAG 接口契约测试 1 passed。
-- 🚧 C 后续工作：前端联调、原有 Markdown 文档纳入检索、引用高亮改进，以及更多文档和边界情况验证。当前自测未覆盖 Agent 路由与前端全链路，confidence 为启发式分数。
+- ✅ C 的前端基础联调：通过浏览器检查了差旅报销问答、月销售额、地区排名、澄清提示及资料不足回答。PDF 页码、排名图表顺序和本机路径隐藏已通过页面截图确认。
+- ✅ C 的界面展示复核：首页提问引导、结果优先展示、横向排名图、数值千分位和折叠来源已通过用户页面截图核对。
+- 🚧 C 的界面收尾：不足一秒的耗时改用毫秒，全部检索片段统一收进展开区；这两处待页面复核。本轮尚未运行前端自动化测试。
+- 🚧 C 后续工作：原有 Markdown 文档纳入检索、引用高亮改进，以及更多文档和边界情况验证。10 道 RAG 评测仍为模块级测试，页面联调仅覆盖上述案例；尚未证明完整多轮上下文理解，confidence 为启发式分数。
 - 🚧 待补：多模态（图像/表格截图理解）—— 赛题关键词，目前只有 `mm_parse` 占位
