@@ -1,0 +1,754 @@
+{
+  "summary": {
+    "total": 10,
+    "evaluation": "direct_rag_module",
+    "top_k": 2,
+    "retrieval_hits": 10,
+    "expected_value_matches": 10,
+    "valid_citation_ids": 10,
+    "errors": 0,
+    "llm_generations": 10,
+    "avg_latency_ms": 3643,
+    "faithfulness_review": "passed_assistant_source_review",
+    "agent_routing_tested": false
+  },
+  "results": [
+    {
+      "id": "C_RAG_D1_01",
+      "question": "单次差旅费报销总额上限是多少？",
+      "expected_answer": "5000元",
+      "expected_section": "报销标准",
+      "answer": "单次差旅费报销总额上限为 **5000 元**。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c2",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.833,
+          "rerank_score": 0.8273,
+          "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+          "highlight": [
+            "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c5",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7074,
+          "rerank_score": 0.6323,
+          "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+          "highlight": [
+            "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "单次差旅费报销总额上限是多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 2430
+      },
+      "generation": {
+        "answer": "单次差旅费报销总额上限为 **5000 元**。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3266
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 6300,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_02",
+      "question": "一线城市住宿费每晚最多报销多少？",
+      "expected_answer": "600元",
+      "expected_section": "报销标准",
+      "answer": "一线城市住宿费每晚最多报销 **600 元**。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c2",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7353,
+          "rerank_score": 0.709,
+          "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+          "highlight": [
+            "超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6412,
+          "rerank_score": 0.548,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "一线城市住宿费每晚最多报销多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 12
+      },
+      "generation": {
+        "answer": "一线城市住宿费每晚最多报销 **600 元**。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3139
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3158,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_03",
+      "question": "二线城市住宿费每晚最多报销多少？",
+      "expected_answer": "450元",
+      "expected_section": "报销标准",
+      "answer": "二线城市住宿费每晚最多报销 **450 元**。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c2",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7311,
+          "rerank_score": 0.7063,
+          "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+          "highlight": [
+            "超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6346,
+          "rerank_score": 0.5437,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "二线城市住宿费每晚最多报销多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 12
+      },
+      "generation": {
+        "answer": "二线城市住宿费每晚最多报销 **450 元**。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3239
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3257,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_04",
+      "question": "出差期间市内交通费单日上限是多少？",
+      "expected_answer": "100元",
+      "expected_section": "报销标准",
+      "answer": "出差期间市内交通费单日上限为 **100 元**，实行实报实销。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c2",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7266,
+          "rerank_score": 0.6843,
+          "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+          "highlight": [
+            "住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。交通费标准：市内交通实报实销，单日不超过 100 元；"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c5",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6047,
+          "rerank_score": 0.5243,
+          "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+          "highlight": [
+            "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。交通费标准：市内交通实报实销，单日不超过 100 元；"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "出差期间市内交通费单日上限是多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 15
+      },
+      "generation": {
+        "answer": "出差期间市内交通费单日上限为 **100 元**，实行实报实销。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3355
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3376,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_05",
+      "question": "出差伙食补助每人每天是多少？",
+      "expected_answer": "120元",
+      "expected_section": "报销标准",
+      "answer": "出差伙食补助为每人每天 **120 元**；按自然日计算，出差当日不足 12 小时按半天计发。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c2",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6336,
+          "rerank_score": 0.6379,
+          "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+          "highlight": [
+            "城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c1",
+          "title": "差旅费管理制度 / 适用范围",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.5475,
+          "rerank_score": 0.5309,
+          "content": "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员\n工出差需由直属上级事前审批。",
+          "highlight": [
+            "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员\n工出差需由直属上级事前审批。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销标准",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 适用范围",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员\n工出差需由直属上级事前审批。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "出差伙食补助每人每天是多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 14
+      },
+      "generation": {
+        "answer": "出差伙食补助为每人每天 **120 元**；按自然日计算，出差当日不足 12 小时按半天计发。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3310
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3329,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_06",
+      "question": "出差结束后，应在几个工作日内提交报销单？",
+      "expected_answer": "5个工作日",
+      "expected_section": "报销流程",
+      "answer": "出差结束后应在 **5 个工作日内**提交报销单 [1]。",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c3",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7562,
+          "rerank_score": 0.7604,
+          "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+          "highlight": [
+            "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7162,
+          "rerank_score": 0.6565,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "出差结束后，应在几个工作日内提交报销单？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 15
+      },
+      "generation": {
+        "answer": "出差结束后应在 **5 个工作日内**提交报销单 [1]。",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3105
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3125,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_07",
+      "question": "直属上级审批后，财务部在几个工作日内完成复核？",
+      "expected_answer": "3个工作日",
+      "expected_section": "报销流程",
+      "answer": "直属上级审批后，财务部在 **3 个工作日内**完成复核。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c3",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.584,
+          "rerank_score": 0.666,
+          "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+          "highlight": [
+            "2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。3. 直属上级审批后，财务部在 3 个工作日内完成复核。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.5045,
+          "rerank_score": 0.4234,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。3. 直属上级审批后，财务部在 3 个工作日内完成复核。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "直属上级审批后，财务部在几个工作日内完成复核？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 14
+      },
+      "generation": {
+        "answer": "直属上级审批后，财务部在 **3 个工作日内**完成复核。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3382
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3403,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_08",
+      "question": "紧急出差无法事前审批，应在出差开始后多久补交申请？",
+      "expected_answer": "24小时",
+      "expected_section": "特殊情形",
+      "answer": "应在出差开始后 **24 小时内**在系统内补提交申请。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7423,
+          "rerank_score": 0.7517,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c3",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6657,
+          "rerank_score": 0.5673,
+          "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+          "highlight": [
+            "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "紧急出差无法事前审批，应在出差开始后多久补交申请？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 14
+      },
+      "generation": {
+        "answer": "应在出差开始后 **24 小时内**在系统内补提交申请。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3203
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3223,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_09",
+      "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+      "expected_answer": "1000元",
+      "expected_section": "常见问题",
+      "answer": "发票丢失并按规定补充证明后，单笔报销金额最多为 **1000 元**。[1]",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c5",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.6072,
+          "rerank_score": 0.6197,
+          "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+          "highlight": [
+            "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c3",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.5831,
+          "rerank_score": 0.5153,
+          "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+          "highlight": [
+            "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 报销流程",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 12
+      },
+      "generation": {
+        "answer": "发票丢失并按规定补充证明后，单笔报销金额最多为 **1000 元**。[1]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3456
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3474,
+      "manual_faithfulness": null
+    },
+    {
+      "id": "C_RAG_D1_10",
+      "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？",
+      "expected_answer": "业务招待费",
+      "expected_section": "常见问题",
+      "answer": "根据现有制度内容：\n\n**费用科目**：出差期间产生的客户招待费属于**业务招待费**科目 [1]。\n\n**能否计入差旅费**：**不能**计入差旅费。客户招待费需单独提交申请，不在差旅费管理制度的报销范围内 [1]。\n\n需要说明的是，所提供的摘录仅直接回应了上述两点；关于业务招待费的具体报销标准、审批流程或额度上限，摘录中未包含相关信息，因此无法据此作答。",
+      "retrieved_docs": [
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c5",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.832,
+          "rerank_score": 0.8491,
+          "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+          "highlight": [
+            "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+          ]
+        },
+        {
+          "doc_id": "travel_policy",
+          "chunk_id": "travel_policy#p1#c4",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "score": 0.7449,
+          "rerank_score": 0.5771,
+          "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+          "highlight": [
+            "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "id": 1,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 常见问题",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+        },
+        {
+          "id": 2,
+          "doc_id": "travel_policy",
+          "title": "差旅费管理制度 / 特殊情形",
+          "source": "travel_policy.pdf",
+          "page": 1,
+          "quote": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+        }
+      ],
+      "retrieval": {
+        "query_rewritten": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？",
+        "mode": "vector",
+        "top_k": 2,
+        "rerank_model": "rule-vector-keyword",
+        "took_ms": 13
+      },
+      "generation": {
+        "answer": "根据现有制度内容：\n\n**费用科目**：出差期间产生的客户招待费属于**业务招待费**科目 [1]。\n\n**能否计入差旅费**：**不能**计入差旅费。客户招待费需单独提交申请，不在差旅费管理制度的报销范围内 [1]。\n\n需要说明的是，所提供的摘录仅直接回应了上述两点；关于业务招待费的具体报销标准、审批流程或额度上限，摘录中未包含相关信息，因此无法据此作答。",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 3763
+      },
+      "error": null,
+      "retrieval_hit": true,
+      "expected_value_match": true,
+      "citation_ids_valid": true,
+      "latency_ms": 3783,
+      "manual_faithfulness": null
+    }
+  ],
+  "source_review": {
+    "reviewer": "Codex",
+    "method": "Compare each answer with its cited retrieved chunk",
+    "supported_answers": 10,
+    "total": 10,
+    "scope": "One sample PDF and ten Day1 questions; no independent human review"
+  },
+  "contract_test": {
+    "test": "tests/test_contract.py::test_rag_returns_contract_fields",
+    "passed": 1,
+    "duration_seconds": 8.14
+  },
+  "runtime_dependencies": {
+    "PyMuPDF": "1.28.2",
+    "chromadb": "1.5.9",
+    "fastembed": "0.8.1"
+  }
+}

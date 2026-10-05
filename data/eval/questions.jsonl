@@ -19,3 +19,13 @@
 {"id": "N01", "category": "no_answer", "question": "2025年第一季度的销售额是多少", "expect_route": "sql", "must_include": [], "expect_no_data": true, "note": "数据只到2024年，应回答无数据而不是编造"}
 {"id": "N02", "category": "no_answer", "question": "公司的员工人数是多少", "expect_route": "rag", "must_include": [], "optional": true, "note": "知识库无此内容，应诚实说找不到"}
 {"id": "M01", "category": "multimodal", "question": "这张销售趋势图说明了什么", "expect_route": null, "must_include": [], "optional": true, "note": "多模态占位：当前未实现图像理解，路由不参与评分，只记录现状"}
+{"id":"C_RAG_D1_01","category":"rag","question":"单次差旅费报销总额上限是多少？","expected_route":"rag","expect_route":"rag","expected_answer":"5000元","must_include":["5000"],"expected_section":"报销标准"}
+{"id":"C_RAG_D1_02","category":"rag","question":"一线城市住宿费每晚最多报销多少？","expected_route":"rag","expect_route":"rag","expected_answer":"600元","must_include":["600"],"expected_section":"报销标准"}
+{"id":"C_RAG_D1_03","category":"rag","question":"二线城市住宿费每晚最多报销多少？","expected_route":"rag","expect_route":"rag","expected_answer":"450元","must_include":["450"],"expected_section":"报销标准"}
+{"id":"C_RAG_D1_04","category":"rag","question":"出差期间市内交通费单日上限是多少？","expected_route":"rag","expect_route":"rag","expected_answer":"100元","must_include":["100"],"expected_section":"报销标准"}
+{"id":"C_RAG_D1_05","category":"rag","question":"出差伙食补助每人每天是多少？","expected_route":"rag","expect_route":"rag","expected_answer":"120元","must_include":["120"],"expected_section":"报销标准"}
+{"id":"C_RAG_D1_06","category":"rag","question":"出差结束后，应在几个工作日内提交报销单？","expected_route":"rag","expect_route":"rag","expected_answer":"5个工作日","must_include":["5"],"expected_section":"报销流程"}
+{"id":"C_RAG_D1_07","category":"rag","question":"直属上级审批后，财务部在几个工作日内完成复核？","expected_route":"rag","expect_route":"rag","expected_answer":"3个工作日","must_include":["3"],"expected_section":"报销流程"}
+{"id":"C_RAG_D1_08","category":"rag","question":"紧急出差无法事前审批，应在出差开始后多久补交申请？","expected_route":"rag","expect_route":"rag","expected_answer":"24小时","must_include":["24"],"expected_section":"特殊情形"}
+{"id":"C_RAG_D1_09","category":"rag","question":"发票丢失并按规定补充证明后，单笔报销金额最多是多少？","expected_route":"rag","expect_route":"rag","expected_answer":"1000元","must_include":["1000"],"expected_section":"常见问题"}
+{"id":"C_RAG_D1_10","category":"rag","question":"出差期间的客户招待费属于什么费用科目，能否计入差旅费？","expected_route":"rag","expect_route":"rag","expected_answer":"业务招待费","must_include":["业务招待费"],"expected_section":"常见问题"}
