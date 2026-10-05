@@ -1,18 +1,13 @@
-"""RAG 模块 —— 当前为**契约完整的基线实现**，C 同学负责替换检索与生成。
+"""RAG 模块（C 维护），返回契约见 docs/contract.md。
 
-⚠️ C 的施工边界：
-- 你可以随意重写本文件（或拆成 app/services/rag/ 子包，只需保证
-  `from app.services.rag import query` 依然可用）。
-- **返回值字段名/类型不得变**（见 docs/contract.md）。
-- 工具名只能用：rag_rewrite / rag_retrieve / rag_rerank / rag_generate / mm_parse。
-
-当前基线（让 Day1 全链路能真跑）：
-1. 读取 data/docs 下的 .md/.txt，按标题+段落切块（带 chunk_id / page 占位）
-2. 关键词打分召回（jieba 分词可用则用，否则中文 bigram），返回 score
-3. 用最相关句子拼答案，并输出 citations（引用溯源，赛题可解释性要求）
-C 之后把第 2 步换成向量检索 + 重排，并把 tool 名补上 rag_rerank 即可。
+支持 PDF、Markdown 和 TXT：解析章节、切片、Chroma 向量检索、规则重排、
+调用现有 LLM 封装生成答案及引用。PDF 保留真实页码，文本文件 page=None。
+正文完全相同（忽略空白）的文档只索引一份，优先保留 PDF。
+文档变更后调用 _build_document_index() 重建；_build_pdf_index() 保留兼容入口。
+PDF 标题识别仍基于字号，不包含 OCR 或图像、表格理解。
 """
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -44,55 +39,92 @@ def _tokenize(text: str) -> List[str]:
     return [w for w in words if w not in _STOPWORDS]
 
 
-def _load_chunks() -> List[Dict[str, Any]]:
-    """把 data/docs 下的文档切成块。C 之后改为读向量库。"""
+def _parse_text_document(path: Path) -> List[Dict[str, Any]]:
+    """解析文本和 Markdown 标题层级，不为无页码文档编造页码。"""
+    text = path.read_text(encoding="utf-8-sig")
+    headings: List[Tuple[int, str]] = []
+    buffer: List[str] = []
+    chunks: List[Dict[str, Any]] = []
+    is_markdown = path.suffix.lower() in {".md", ".markdown"}
+    fence: str | None = None
+
+    def flush() -> None:
+        content = "\n".join(buffer).strip()
+        buffer.clear()
+        if not content:
+            return
+        title = " / ".join(label for _, label in headings) or path.stem
+        for piece in _split_long(content):
+            chunks.append({
+                "doc_id": path.stem,
+                "chunk_id": f"{path.stem}#c{len(chunks) + 1}",
+                "title": title,
+                "source": path.name,
+                "page": None,
+                "content": piece,
+            })
+
+    for line in text.splitlines():
+        marker = re.match(r"^\s{0,3}(`{3,}|~{3,})", line) if is_markdown else None
+        if marker:
+            if fence is None:
+                fence = marker.group(1)
+            elif marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence):
+                fence = None
+            buffer.append(line)
+            continue
+        heading = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line) if is_markdown and fence is None else None
+        if heading:
+            flush()
+            level, title = len(heading.group(1)), heading.group(2).strip()
+            while headings and headings[-1][0] >= level:
+                headings.pop()
+            headings.append((level, title))
+        elif not line.strip() and fence is None:
+            flush()
+        else:
+            buffer.append(line)
+    flush()
+    return chunks
+
+
+def _load_document_chunks() -> Tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
+    """按文档正文去重；采用路径生成 ID，避免不同目录同名文件冲突。"""
     docs_dir = Path(settings.docs_dir)
     chunks: List[Dict[str, Any]] = []
+    duplicates: List[Dict[str, str]] = []
     if not docs_dir.exists():
-        return chunks
-
-    for path in sorted(docs_dir.rglob("*")):
-        if path.suffix.lower() == ".pdf":
-            chunks.extend(_parse_pdf(path))
+        return chunks, duplicates
+    paths = sorted(
+        (path for path in docs_dir.rglob("*") if path.is_file()
+         and path.suffix.lower() in {".pdf", ".md", ".markdown", ".txt"}),
+        key=lambda path: (path.suffix.lower() != ".pdf", path.relative_to(docs_dir).as_posix()),
+    )
+    fingerprints: Dict[str, str] = {}
+    for path in paths:
+        parsed = _parse_pdf(path) if path.suffix.lower() == ".pdf" else _parse_text_document(path)
+        if not parsed:
+            logger.warning("Document contains no extractable text: %s", path.name)
             continue
-
-        if path.suffix.lower() not in {".md", ".markdown", ".txt"}:
+        source = path.relative_to(docs_dir).as_posix()
+        body = re.sub(r"\s+", "", "".join(chunk["content"] for chunk in parsed))
+        fingerprint = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        if fingerprint in fingerprints:
+            duplicates.append({"source": source, "kept_source": fingerprints[fingerprint]})
             continue
-        if path.suffix.lower() not in {".md", ".markdown", ".txt"}:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        blocks: List[Tuple[str, str]] = []
-        current_title = path.stem
-        buffer: List[str] = []
+        fingerprints[fingerprint] = source
+        # PDF 保持原有 ID；文本文件带扩展名，避免同名 PDF/TXT 冲突。
+        doc_id = path.relative_to(docs_dir).with_suffix("").as_posix() if path.suffix.lower() == ".pdf" else source
+        for chunk in parsed:
+            chunk["chunk_id"] = doc_id + chunk["chunk_id"][len(path.stem):]
+            chunk["doc_id"] = doc_id
+            chunk["source"] = source
+        chunks.extend(parsed)
+    return chunks, duplicates
 
-        def flush() -> None:
-            if buffer:
-                body = "\n".join(buffer).strip()
-                if body:
-                    blocks.append((current_title, body))
-                buffer.clear()
 
-        for line in text.splitlines():
-            if line.startswith("#"):
-                flush()
-                current_title = line.lstrip("#").strip() or current_title
-            elif not line.strip():
-                flush()
-            else:
-                buffer.append(line)
-        flush()
-
-        for idx, (title, body) in enumerate(blocks):
-            for sub_idx, piece in enumerate(_split_long(body)):
-                chunks.append({
-                    "doc_id": path.stem,
-                    "chunk_id": f"{path.stem}#{idx}-{sub_idx}",
-                    "title": title,
-                    "source": str(path.relative_to(settings.docs_dir)),
-                    "page": idx + 1,          # markdown 没有真页码，用块序号占位
-                    "content": piece,
-                })
-    return chunks
+def _load_chunks() -> List[Dict[str, Any]]:
+    return _load_document_chunks()[0]
 
 
 def _split_long(text: str, size: int = 320) -> List[str]:
@@ -446,28 +478,16 @@ def _get_vector_collection():
 
     client = chromadb.PersistentClient(path=str(root))
     return client.get_or_create_collection(
-        name="rag_pdf_day1_bge_zh",
+        name="rag_documents_bge_zh_v2",
         embedding_function=None,
         configuration={"hnsw": {"space": "cosine"}},
     )
 
 
-def _build_pdf_index() -> Dict[str, Any]:
-    docs_dir = Path(settings.docs_dir)
-    paths = sorted(docs_dir.rglob("*.pdf"))
-    chunks: List[Dict[str, Any]] = []
-
-    for path in paths:
-        parsed = _parse_pdf(path)
-        doc_id = path.relative_to(docs_dir).with_suffix("").as_posix()
-        for chunk in parsed:
-            chunk["chunk_id"] = doc_id + chunk["chunk_id"][len(path.stem):]
-            chunk["doc_id"] = doc_id
-            chunk["source"] = path.relative_to(docs_dir).as_posix()
-        chunks.extend(parsed)
-
+def _build_document_index() -> Dict[str, Any]:
+    chunks, duplicates = _load_document_chunks()
     if not chunks:
-        raise ValueError("No PDF text chunks available")
+        raise ValueError("No document text chunks available")
 
     ids = [chunk["chunk_id"] for chunk in chunks]
     texts = [chunk["content"] for chunk in chunks]
@@ -486,7 +506,8 @@ def _build_pdf_index() -> Dict[str, Any]:
             "doc_id": chunk["doc_id"],
             "title": chunk["title"],
             "source": chunk["source"],
-            "page": chunk["page"],
+            # Chroma 元数据不能写入 None；读出时缺失页码还原为 None。
+            **({"page": chunk["page"]} if chunk["page"] is not None else {}),
         }
         for chunk in chunks
     ]
@@ -504,10 +525,18 @@ def _build_pdf_index() -> Dict[str, Any]:
         collection.delete(ids=stale_ids)
 
     return {
-        "pdfs": len(paths),
+        "documents": len({chunk["source"] for chunk in chunks}),
+        "pdfs": len({chunk["source"] for chunk in chunks if chunk["source"].lower().endswith(".pdf")}),
+        "sources": sorted({chunk["source"] for chunk in chunks}),
+        "skipped_duplicates": duplicates,
         "chunks": len(chunks),
         "indexed": collection.count(),
     }
+
+
+def _build_pdf_index() -> Dict[str, Any]:
+    """兼容既有重建命令；现在覆盖所有支持的文档格式。"""
+    return _build_document_index()
 def _retrieve_vector_chunks(
     question: str, top_k: int
 ) -> List[Dict[str, Any]]:
@@ -516,7 +545,7 @@ def _retrieve_vector_chunks(
 
     collection = _get_vector_collection()
     if collection.count() == 0:
-        _build_pdf_index()
+        _build_document_index()
 
     count = collection.count()
     if count == 0:
@@ -541,7 +570,7 @@ def _retrieve_vector_chunks(
             "chunk_id": chunk_id,
             "title": metadata["title"],
             "source": metadata["source"],
-            "page": metadata["page"],
+            "page": metadata.get("page"),
             "content": content,
             "score": round(max(0.0, min(1.0, 1.0 - float(distance))), 4),
         })
