@@ -114,7 +114,13 @@ def render_sql_evidence(data: dict) -> None:
         frame = pd.DataFrame(rows, columns=columns or None)
         st.dataframe(frame, hide_index=True)
         if len(frame) > 1 and frame.shape[1] == 2 and pd.api.types.is_numeric_dtype(frame.iloc[:, 1]):
-            st.bar_chart(frame, x=frame.columns[0], y=frame.columns[1], height=280)
+            st.bar_chart(
+                frame,
+                x=frame.columns[0],
+                y=frame.columns[1],
+                height=280,
+                sort=False,
+            )
 
 
 def render_rag_evidence(data: dict) -> None:
@@ -135,7 +141,7 @@ def render_rag_evidence(data: dict) -> None:
         for c in citations:
             loc = f"{c.get('source') or c.get('doc_id')}"
             if c.get("page"):
-                loc += f" 第 {c['page']} 段"
+                loc += f" 第 {c['page']} 页"
             st.markdown(f"- [{c.get('id')}] {loc}：{c.get('quote') or ''}")
 
     docs = data.get("retrieved_docs") or []
@@ -189,8 +195,13 @@ def render_assistant_message(data: dict) -> None:
     confidence = data.get("confidence")
     head = ROUTE_LABEL.get(route, route)
     if isinstance(confidence, (int, float)):
-        head += f"　:gray[置信度 {confidence:.2f}]"
+        if route in ("rag", "hybrid"):
+            head += f"　:gray[启发式置信度 {confidence:.2f}]"
+        else:
+            head += f"　:gray[置信度 {confidence:.2f}]"
     st.markdown(head)
+    if route in ("rag", "hybrid"):
+        st.caption("RAG 置信度按检索分数估算，不代表答案正确率；请结合引用原文判断。")
 
     if data.get("error"):
         st.error(f"部分环节失败：{data['error']}")
@@ -234,9 +245,7 @@ def render_assistant_message(data: dict) -> None:
             icon=":material/download:",
         )
     with c2:
-        st.caption(f"trace_id `{data.get('trace_id')}`"
-                   f"{'　·　已落盘 ' + str(data.get('trace_path')) if data.get('trace_path') else ''}")
-
+        st.caption(f"trace_id `{data.get('trace_id')}`")
 
 # --------------------------------------------------------------------- 会话状态（集中初始化）
 if "messages" not in st.session_state:
