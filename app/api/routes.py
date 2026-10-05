@@ -122,8 +122,12 @@ async def ask(req: AskRequest) -> AskResponse:
 
     try:
         result = await run_agent(
-            req.question, session_id, trace, top_k=req.top_k, debug=req.debug
-        )
+            req.question,
+            session_id,
+            trace,
+            debug=req.debug,
+            image_base64=req.image_base64,
+            )
         response = AskResponse(
             trace_id=trace.trace_id,
             session_id=session_id,

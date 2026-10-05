@@ -113,8 +113,14 @@ def _as_clarify_if_needed(route: str, payload: Dict[str, Any]) -> Dict[str, Any]
     return {**payload, "route": route}
 
 
-async def run_agent(question: str, session_id: str, trace, debug: bool = False,
-                    top_k: int | None = None) -> Dict[str, Any]:
+async def run_agent(
+    question: str,
+    session_id: str,
+    trace,
+    top_k: int = 5,
+    debug: bool = False,
+    image_base64: str | None = None,
+):
     """主控 Agent：理解问题 -> 规划任务 -> 调用工具 -> 输出结果"""
     kwargs: Dict[str, Any] = {}
     if top_k:
@@ -124,6 +130,12 @@ async def run_agent(question: str, session_id: str, trace, debug: bool = False,
         # 注意：必须用 with，否则这一步永远不会被记录
         with trace.step("debug_mode", {"session_id": session_id}) as step:
             step["output"] = "debug 模式已开启（trace 中保留更详细的信息）"
+
+        # 多模态占位：收到图片时插入 mm_parse 步骤（后续可替换为真实 OCR/视觉模型）
+    if image_base64:
+        with trace.step("mm_parse", {"has_image": True, "size_kb": len(image_base64) * 3 // 4 // 1024}) as step:
+            # 这里只是占位，真实实现应调用 OCR 或视觉模型
+            step["output"] = "已接收图片，当前为占位解析：未提取文字。后续可接入 PaddleOCR 或视觉大模型。"
 
     # 1. 意图路由
     with trace.step("intent", {"question": question}) as step:
