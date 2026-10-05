@@ -119,8 +119,8 @@ def create_semantic_layer():
                     {"name": "product_name", "type": "TEXT", "chinese_name": "产品名称", "aliases": ["产品", "商品"]},
                     {"name": "region", "type": "TEXT", "chinese_name": "地区", "aliases": ["区域", "大区"]},
                     {"name": "salesperson", "type": "TEXT", "chinese_name": "销售员", "aliases": ["业务员", "销售"]},
-                    {"name": "amount", "type": "TEXT", "chinese_name": "销售额", "aliases": ["营收", "销售收入", "业绩", "金额"], "unit": "元"},
-                    {"name": "quantity", "type": "TEXT", "chinese_name": "销售数量", "aliases": ["销量", "件数"], "unit": "件"},
+                    {"name": "amount", "type": "REAL", "chinese_name": "销售额", "aliases": ["营收", "销售收入", "业绩", "金额"], "unit": "元"},
+                    {"name": "quantity", "type": "INTEGER", "chinese_name": "销售数量", "aliases": ["销量", "件数"], "unit": "件"},
                     {"name": "status", "type": "TEXT", "chinese_name": "订单状态", "aliases": ["状态"], "enum": ["已完成", "进行中", "已取消"]}
                 ]
             },
@@ -134,7 +134,7 @@ def create_semantic_layer():
                     {"name": "department", "type": "TEXT", "chinese_name": "部门", "aliases": ["所属部门"]},
                     {"name": "position", "type": "TEXT", "chinese_name": "职位", "aliases": ["岗位"]},
                     {"name": "hire_date", "type": "TEXT", "chinese_name": "入职日期", "aliases": ["入职时间"], "format": "YYYY-MM-DD"},
-                    {"name": "salary", "type": "TEXT", "chinese_name": "薪资", "aliases": ["工资", "月薪"], "unit": "元"}
+                    {"name": "salary", "type": "REAL", "chinese_name": "薪资", "aliases": ["工资", "月薪"], "unit": "元"}
                 ]
             }
         ],
@@ -150,9 +150,14 @@ def create_semantic_layer():
             },
             {
                 "metric": "销售冠军",
-                "aliases": ["销冠", "业绩冠军"],
-                "formula": "SELECT salesperson FROM sales GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
-                "description": "销售额最高的销售员"
+                "aliases": ["销冠", "业绩冠军", "销售第一"],
+                # 口径说明（重要）：业绩排名只统计「已完成」订单。
+                # 若不加 status 过滤，2024-04 两笔「进行中」订单会把李娜顶到第一（368 万 > 张伟 352 万），
+                # 与业务口径"冠军=已成交业绩最高者"不符，也与评测集期望（张伟）冲突。
+                "formula": "SELECT salesperson FROM sales WHERE status = '已完成' GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
+                "table": "sales",
+                "default_where": ["status = '已完成'"],
+                "description": "已成交（status='已完成'）订单销售额最高的销售员"
             },
             {
                 "metric": "增长率",

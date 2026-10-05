@@ -23,11 +23,12 @@ import streamlit as st
 API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000").rstrip("/")
 
 SAMPLE_QUESTIONS = {
-    ":material/database: 单表查询": "2024年1月销售额是多少",
-    ":material/bar_chart: 分组统计": "2024年各地区的销售额排名",
-    ":material/menu_book: 文档问答": "差旅费报销上限是多少",
-    ":material/hub: 混合查询": "按销售数据分析规范，2024年各地区的销售额排名是怎样的",
-    ":material/help: 澄清反问": "业绩怎么样",
+    ":material/database: 问数（带明细）": "查询2024年1月的销售额",
+    ":material/emoji_events: 口径过滤": "销售冠军是谁",
+    ":material/bar_chart: 分组统计": "统计各地区的销售额",
+    ":material/menu_book: 文档问答": "差旅费报销上限是多少？",
+    ":material/hub: 混合查询": "查询张伟的销售额，并总结他的成功方法论",
+    ":material/help: 澄清反问": "销售额是多少",
 }
 
 ROUTE_LABEL = {
@@ -269,19 +270,36 @@ with st.sidebar:
     st.subheader("数据资产")
     schema = fetch_schema()
     tables = schema.get("tables_in_db") or []
-    st.caption(f"数据库表：{'、'.join(tables) if tables else '未就绪（跑 scripts/seed_db.py）'}")
-    for table in (schema.get("description") or {}).get("tables", []):
-        with st.expander(f"{table.get('alias') or table.get('name')}（{table.get('name')}）"):
+    st.caption(f"数据库表：{'、'.join(tables) if tables else '未就绪（跑 python scripts/init_data.py）'}")
+    description = schema.get("description") or {}
+    for table in description.get("tables", []):
+        table_name = table.get("table_name") or table.get("name") or "?"
+        chinese = table.get("chinese_name") or table_name
+        with st.expander(f"{chinese}（{table_name}）"):
             st.caption(table.get("description") or "")
             frame = pd.DataFrame([
-                {"字段": c.get("name"), "中文名": c.get("alias"), "类型": c.get("type")}
+                {
+                    "字段": c.get("name"),
+                    "中文名": c.get("chinese_name") or "",
+                    "类型": c.get("type") or "",
+                    "同义词": "、".join(c.get("aliases") or []),
+                    "枚举值": "、".join(c.get("enum") or []),
+                }
                 for c in table.get("columns", [])
             ])
             st.dataframe(frame, hide_index=True)
-            metrics = table.get("metrics") or []
-            if metrics:
-                st.caption("指标口径： " + "；".join(
-                    f"{m.get('name')}={m.get('expr')}" for m in metrics))
+
+    metrics = description.get("business_metrics") or []
+    if metrics:
+        st.markdown("**业务指标口径**")
+        for metric in metrics:
+            with st.expander(metric.get("metric") or "指标"):
+                st.caption(metric.get("description") or "")
+                st.code(metric.get("formula") or "", language="sql")
+                if metric.get("default_where"):
+                    st.caption("默认过滤：" + " AND ".join(metric["default_where"]))
+                if metric.get("aliases"):
+                    st.caption("同义词：" + "、".join(metric["aliases"]))
 
     st.divider()
     st.caption("查看接口文档")

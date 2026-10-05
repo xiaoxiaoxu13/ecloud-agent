@@ -1,10 +1,42 @@
+# ============================ 密钥（严禁提交） ============================
 .env
+.env.local
+.streamlit/secrets.toml
+
+# ============================ Python ============================
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ============================ 运行时产物 ============================
+logs/
+*.log
+data/traces/
+init_out.log
+pytest_out.log
+seed_out.log
+
+# 说明：data/db/demo.sqlite 与 data/schema_description.json 由 scripts/init_data.py 生成，
+# 且已纳入版本管理 —— 评委/队友 clone 后即使不跑生成脚本也能直接演示。
+
+# ============================ 向量索引 ============================
+data/vector_store/
+
+# ============================ 工具临时目录 ============================
+.tmp-pip/
+.pytest-tmp/
+.tmp/
+.tmp-run/
+# pytest 无法创建 .pytest_cache 时会退回在 cwd 建临时目录
+pytest-cache-files-*/
+
+# ============================ 编辑器 / 系统 ============================
 .idea/
 .vscode/
-data/vector_store/
-data/traces/
-*.log
-.pytest_cache/
+.DS_Store
+Thumbs.db

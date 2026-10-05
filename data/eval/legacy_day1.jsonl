@@ -1,0 +1,20 @@
+{"id": 16, "origin_id": "S01", "source": "C", "category": "sql", "question": "2024年1月销售额是多少", "expect_route": "sql", "must_include": ["22,043,600"], "note": "单指标+时间过滤，status='已完成' 口径"}
+{"id": 17, "origin_id": "S02", "source": "C", "category": "sql", "question": "2024年全年销售额是多少", "expect_route": "sql", "must_include": ["302,449,106"], "note": "年度聚合，用 substr(month,1,4)"}
+{"id": 18, "origin_id": "S03", "source": "C", "category": "sql", "question": "2024年各地区的销售额排名", "expect_route": "sql", "must_include": ["华东", "91,552,551"], "note": "分组+排序，华东应第一"}
+{"id": 19, "origin_id": "S04", "source": "C", "category": "sql", "question": "线上渠道的订单数是多少", "expect_route": "sql", "must_include": ["订单数"], "note": "COUNT(*) + 渠道过滤"}
+{"id": 20, "origin_id": "S05", "source": "C", "category": "sql", "question": "智能硬件品类的客单价", "expect_route": "sql", "must_include": ["客单价"], "note": "AVG(amount) + 品类过滤，不能变成 GROUP BY 品类"}
+{"id": 21, "origin_id": "S06", "source": "C", "category": "sql", "question": "按月统计销售额", "expect_route": "sql", "must_include": ["月份"], "note": "12 组，验证 row_count"}
+{"id": 22, "origin_id": "S07", "source": "C", "category": "sql", "question": "2024年销售额最高的客户是谁", "expect_route": "sql", "must_include": ["客户"], "note": "分组 + 降序"}
+{"id": 23, "origin_id": "R02", "source": "C", "category": "rag", "question": "住宿费的报销标准是怎么规定的", "expect_route": "rag", "must_include": ["600"], "note": "一线城市 600 元/晚"}
+{"id": 24, "origin_id": "R03", "source": "C", "category": "rag", "question": "报销流程要走哪几步", "expect_route": "rag", "must_include": ["审批"], "note": "流程类问答，验证切片完整性"}
+{"id": 25, "origin_id": "R04", "source": "C", "category": "rag", "question": "发票丢失了怎么处理", "expect_route": "rag", "must_include": ["1000"], "note": "长尾条目，验证召回"}
+{"id": 26, "origin_id": "R05", "source": "C", "category": "rag", "question": "销售额的统计口径是什么", "expect_route": "hybrid", "must_include": ["已完成"], "note": "口径类问题：文档给定义、数据可佐证，rag 或 hybrid 都算合理（此处按 hybrid 记）"}
+{"id": 27, "origin_id": "R06", "source": "C", "category": "rag", "question": "数据报送有什么规范要求", "expect_route": "rag", "must_include": ["工作日"], "note": "跨文档检索"}
+{"id": 28, "origin_id": "H01", "source": "C", "category": "hybrid", "question": "按销售数据分析规范，2024年各地区的销售额排名是怎样的", "expect_route": "hybrid", "must_include": ["华东"], "note": "同时命中 SQL 与文档关键词"}
+{"id": 29, "origin_id": "H02", "source": "C", "category": "hybrid", "question": "根据制度规定，2024年12月的销售额是多少并说明口径", "expect_route": "hybrid", "must_include": ["35,945,910"], "note": "数字+口径双来源"}
+{"id": 30, "origin_id": "H03", "source": "C", "category": "hybrid", "question": "订单管理制度里说只有什么状态的订单计入销售额，2024年全年销售额多少", "expect_route": "hybrid", "must_include": ["已完成"], "note": "制度与数据互相印证"}
+{"id": 31, "origin_id": "C01", "source": "C", "category": "clarify", "question": "业绩怎么样", "expect_route": "clarify", "must_include": [], "note": "口径不明，必须澄清反问"}
+{"id": 32, "origin_id": "C02", "source": "C", "category": "clarify", "question": "帮我查一下数据", "expect_route": "clarify", "must_include": [], "note": "无指标无维度"}
+{"id": 33, "origin_id": "N01", "source": "C", "category": "no_answer", "question": "2025年第一季度的销售额是多少", "expect_route": "sql", "must_include": [], "expect_no_data": true, "note": "数据只到2024年，应回答无数据而不是编造"}
+{"id": 34, "origin_id": "N02", "source": "C", "category": "no_answer", "question": "公司的员工人数是多少", "expect_route": "rag", "must_include": [], "optional": true, "note": "知识库无此内容，应诚实说找不到"}
+{"id": 35, "origin_id": "M01", "source": "C", "category": "multimodal", "question": "这张销售趋势图说明了什么", "expect_route": null, "must_include": [], "optional": true, "note": "多模态占位：当前未实现图像理解，路由不参与评分，只记录现状"}

@@ -50,7 +50,7 @@
         },
         {
           "name": "amount",
-          "type": "TEXT",
+          "type": "REAL",
           "chinese_name": "销售额",
           "aliases": [
             "营收",
@@ -62,7 +62,7 @@
         },
         {
           "name": "quantity",
-          "type": "TEXT",
+          "type": "INTEGER",
           "chinese_name": "销售数量",
           "aliases": [
             "销量",
@@ -131,7 +131,7 @@
         },
         {
           "name": "salary",
-          "type": "TEXT",
+          "type": "REAL",
           "chinese_name": "薪资",
           "aliases": [
             "工资",
@@ -161,10 +161,15 @@
       "metric": "销售冠军",
       "aliases": [
         "销冠",
-        "业绩冠军"
+        "业绩冠军",
+        "销售第一"
       ],
-      "formula": "SELECT salesperson FROM sales GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
-      "description": "销售额最高的销售员"
+      "formula": "SELECT salesperson FROM sales WHERE status = '已完成' GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
+      "table": "sales",
+      "default_where": [
+        "status = '已完成'"
+      ],
+      "description": "已成交（status='已完成'）订单销售额最高的销售员"
     },
     {
       "metric": "增长率",

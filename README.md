@@ -22,7 +22,7 @@ source .venv/Scripts/activate      # Windows Git Bash；Linux/macOS 用 .venv/bi
 pip install -r requirements.txt
 cp .env.example .env               # 填入 LLM_API_KEY（不填会走 MOCK 模式）
 
-python scripts/seed_db.py          # 生成演示数据库 data/db/demo.sqlite
+python scripts/init_data.py        # 生成数据层：库 + 语义层 + 文档 + 评测集
 bash scripts/start_api.sh          # 终端 1
 bash scripts/start_ui.sh           # 终端 2
 ```
@@ -58,11 +58,11 @@ curl -X POST http://127.0.0.1:8000/api/ask \
 ```json
 {
   "trace_id": "…", "session_id": "sess-…", "route": "sql",
-  "answer": "查询结果（前 5 组）：华东 91,552,551、华南 77,703,570、…",
-  "sql": "SELECT region AS 地区, SUM(amount) AS 销售额\nFROM sales_orders\nWHERE status = '已完成'…",
-  "sql_result": {"columns": ["地区","销售额"], "rows": [["华东", 91552551.0], …], "row_count": 4},
-  "schema_used": [{"table":"sales_orders","columns":["amount","month","region","status"],"reason":"…"}],
-  "rewritten_question": "指标=销售额；维度=地区；筛选=substr(month, 1, 4) = '2024'；表=sales_orders",
+  "answer": "销售额（按地区）：华东 3,680,000、华北 3,520,000、华南 2,240,000（合计 9,440,000）。",
+  "sql": "SELECT region AS 地区, SUM(amount) AS 销售额\nFROM sales\nGROUP BY region\nORDER BY 2 DESC",
+  "sql_result": {"columns": ["地区","销售额"], "rows": [["华东", 3680000.0], …], "row_count": 3},
+  "schema_used": [{"table":"sales","columns":["amount","region"],"reason":"问句命中指标「销售额」，按「地区」拆分"}],
+  "rewritten_question": "指标=销售额；维度=地区；表=sales",
   "steps": [{"step":1,"tool":"receive","status":"ok","elapsed_ms":0,…}, …],
   "confidence": 0.85, "need_clarification": false, "error": null,
   "total_ms": 12, "mock": true
@@ -87,6 +87,7 @@ app/
     logging_setup.py       日志（UTF-8 文件 + 终端容错，防 Windows gbk 崩溃）
   services/
     agent.py               意图路由 + 编排 + 混合融合 + 分支级兜底      ← A
+    semantic.py            语义层读取（表/列/同义词/指标口径的唯一入口）← A
     nl2sql.py              NL2SQL（当前为契约完整基线）                ← B 替换
     rag.py                 RAG（当前为契约完整基线）                   ← C 替换
     sql_engine.py          只读 SQL 执行引擎（拒绝写操作 / 自动 LIMIT）  ← A
@@ -94,22 +95,26 @@ app/
   frontend/
     streamlit_app.py       会话式前端：推理链路时间轴、SQL 表格、引用溯源
 data/
-  db/schema.sql            表结构（入库）
-  db/demo.sqlite           演示库（.gitignore，由 scripts/seed_db.py 重建）
-  schema_description.json  中文别名 / 枚举 / 指标口径 —— Schema Linking 的依据
+  db/demo.sqlite           演示库（sales / employees 两张表）
+  db/schema.sql            表结构（由 init_data.py 导出）
+  schema_description.json  **语义层**：中文别名 / 同义词 / 枚举 / 业务指标与口径
   docs/*.md                知识库文档（RAG 语料）
-  eval/questions.jsonl     20 题评测集（含澄清题、无答案题、多模态占位题）
-  traces/                  推理链路落盘（自动生成）
+  eval/questions.jsonl     15 题官方评测集（sql / rag / hybrid / clarify）
+  traces/                  推理链路落盘（自动生成，gitignore）
 scripts/
+  init_data.py             **数据层总生成器**：库 + 语义层 + 文档 + 评测集
   start_api.sh/.bat        启动后端（端口预检查 + 从任意目录可用）
   start_ui.sh/.bat         启动前端
-  seed_db.py               重建演示数据库（确定性造数，评测可复现）
-  run_eval.py              一键评测：路由准确率 / 关键词命中 / 耗时 → 报告
+  run_eval.py              一键评测：路由准确率 / 关键词命中 / 整题通过率 / 耗时
   prepare_demo.sh          演示前一键自检
-tests/                     冒烟 / 契约 / Trace / 前端（AppTest）四类测试
+  manual_check.py          手动联调小工具（不参与 pytest）
+tests/                     冒烟 / 契约 / 路由 / Trace / 前端（AppTest）五类测试
 docs/contract.md           **给 B/C 的接口契约**（交付前必读）
 docs/demo_script.md        演示脚本与话术
 ```
+
+> **改数据要改生成器**：`data/` 下的库、语义层、文档、评测集都由 `scripts/init_data.py` 生成。
+> 直接改 `schema_description.json` 会在下次重跑时被覆盖 —— 请改 `init_data.py` 里的对应段落。
 
 ---
 
@@ -118,12 +123,14 @@ docs/demo_script.md        演示脚本与话术
 ```bash
 python -m pytest -q                    # 全部测试（含前端 AppTest）
 python -m pytest tests/test_contract.py -v   # 契约测试：B/C 提交前必跑
+python -m pytest tests/test_routing.py -v    # 路由回归：15 题官方评测集
 python scripts/run_eval.py             # 一键评测（需后端已启动）
+python scripts/manual_check.py "销售冠军是谁"  # 手动看一眼完整响应
 ```
 
 - **接口契约**：见 `docs/contract.md`。改字段先找 A，否则你的字段会被静默丢弃。
 - **工具名表**：`receive / intent / schema_linking / nl2sql_generate / sql_validate / sql_execute /
-  sql_repair / rag_rewrite / rag_retrieve / rag_rerank / rag_generate / mm_parse / fusion`。
+  sql_repair / rag_rewrite / rag_retrieve / rag_rerank / rag_generate / mm_parse / fusion / clarify`。
 - **分支**：`feat/nl2sql`（B）、`feat/rag`（C）、`feat/agent`（A）。
 
 ---
@@ -135,19 +142,23 @@ python scripts/run_eval.py             # 一键评测（需后端已启动）
 | `/health` 显示 `"mock": true` | `.env` 没配 `LLM_API_KEY`（或 `MOCK_LLM=true`）。填好 Key 后**重启后端** |
 | 页面提示"后端未连接" | 后端没起，或端口不是 8000。先 `bash scripts/start_api.sh`；换端口要同步设 `API_BASE` |
 | 启动报"端口已被占用" | 按提示关掉占用进程，或用 `API_PORT=8001 bash scripts/start_api.sh` |
-| 查询报"数据库不存在" | 跑 `python scripts/seed_db.py` 重建 `data/db/demo.sqlite` |
+| 查询报"数据库不存在" | 跑 `python scripts/init_data.py` 重建数据层（库 + 语义层 + 文档 + 评测集） |
+| 改了 `schema_description.json` 没生效 | 该文件由 `scripts/init_data.py` 生成，重跑会被覆盖 —— 请改生成器 |
 | `ModuleNotFoundError: No module named 'app'` | 没从仓库根目录启动。用 `scripts/start_api.sh`（它会自动 `cd`） |
 | 控制台 `UnicodeEncodeError` | Windows gbk 控制台 + emoji。启动脚本已设 `PYTHONUTF8=1`，直接 `python` 手动跑时请自行设置 |
-| SQL 结果为空 | 检查 `status='已完成'` 口径与时间范围；换 `curl /api/schema` 看有哪些枚举值 |
+| SQL 结果为空 | 检查时间范围与筛选值；`curl /api/schema` 可看语义层里的枚举取值 |
+| 问数答不出来、只让澄清 | 提问里缺少时间/维度口径（如"销售额是多少"）。补上「2024年1月」「按地区」即可 |
+| 文档问答回答"未找到" | 触发了两道拒答判据（分数下限 + 关键信息词不在语料里），说明知识库确实没覆盖 |
 
 ---
 
-## 六、当前进度（Day1 结束）
+## 六、当前进度
 
 - ✅ 前后端全链路可跑：问数（真数据）、文档问答（真检索）、混合查询、澄清反问四条路径
 - ✅ 可解释性：SQL、Schema Linking 证据、检索片段与得分、引用溯源、工具调用链时间轴、置信度
 - ✅ 推理链路落盘 + 回放接口；未捕获异常降级为结构化响应（不会 500 黑屏）
-- ✅ 20 题评测集 + 一键评测脚本；24 项自动化测试
+- ✅ **官方评测集 15/15 全通过**（路由 100% / 关键词 100%）；31 项自动化测试
+- ✅ 语义层驱动：表/列/同义词/枚举/指标口径统一从 `schema_description.json` 读取
 - 🚧 待 B：LLM 驱动的 NL2SQL（Schema Linking → 生成 → 校验 → 自修复）
-- 🚧 待 C：向量检索 + 重排（当前为关键词基线与引用溯源）
+- 🚧 待 C：向量检索 + 重排（当前为 IDF 加权的关键词基线与引用溯源）
 - 🚧 待补：多模态（图像/表格截图理解）—— 赛题关键词，目前只有 `mm_parse` 占位
