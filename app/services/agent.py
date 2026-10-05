@@ -16,6 +16,7 @@ B/C 不需要改这个文件。
 
 import asyncio
 import json
+import re
 import time
 from typing import Any, Dict, List, Tuple
 
@@ -25,6 +26,7 @@ from app.services.llm import LLMError, chat_ex
 from app.services.nl2sql import query as nl2sql_query
 from app.services.rag import query as rag_query
 from app.services.semantic import has_data_scope
+from app.services.semantic_layer import resolve as resolve_semantics
 
 logger = get_logger(__name__)
 
@@ -113,6 +115,175 @@ def _as_clarify_if_needed(route: str, payload: Dict[str, Any]) -> Dict[str, Any]
     return {**payload, "route": route}
 
 
+# =====================================================================
+# 证据校验（程序化，不依赖 LLM）
+#   目的：回答给出之后，用代码再问一遍"这句话有证据吗"。
+#   - SQL：有没有生成 SQL、结果是不是空的、答案里的数字有没有数据支撑
+#   - RAG：有没有召回片段/引用、引用编号是否越界、答案里的数字有没有出处
+#   结论写进 trace 的 evidence_check 步骤（status 为 ok/warning），
+#   严重缺失时给回答加一句降级提示并压低置信度 —— **不改路由、不改原文**。
+# =====================================================================
+_NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# 回答本身已经承认"查不到/失败"时，不再二次叠加提示（否则同一件事被说两遍）
+_HONEST_PATTERNS = ("未找到", "没有找到", "没有覆盖", "无数据", "未成功", "失败", "无法")
+_SQL_HIGH_ISSUES = ("nl2sql_error", "sql_execution_error", "empty_result", "zero_rows")
+_RAG_HIGH_ISSUES = ("no_retrieved_docs",)
+
+
+def _numbers_in(text: Any, min_digits: int = 2) -> set:
+    """抽出文本里的数字（去掉千分位）。位数下限用于过滤"1 个""3 类"这类噪音。"""
+    found = set()
+    for raw in _NUMBER_RE.findall(str(text or "")):
+        clean = raw.replace(",", "")
+        if len(clean.replace(".", "")) >= min_digits:
+            found.add(clean)
+    return found
+
+
+def _cell_text(value: Any) -> str:
+    """单元格转数字文本（避免 float 3680000.0 被当成 '36800000' 这种坑）。"""
+    if value is None or isinstance(value, bool):
+        return ""
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else str(value)
+    return str(value)
+
+
+def _sql_issues(payload: Dict[str, Any]) -> List[str]:
+    issues: List[str] = []
+    result = payload.get("sql_result") or {}
+    rows = result.get("rows") or []
+    if payload.get("error"):
+        issues.append(f"nl2sql_error: {str(payload['error'])[:120]}")
+    if not payload.get("sql"):
+        issues.append("no_sql_generated")
+    if result.get("error"):
+        issues.append(f"sql_execution_error: {str(result['error'])[:120]}")
+    if not rows:
+        issues.append("empty_result")
+    elif (result.get("row_count") or 0) == 0:
+        issues.append("zero_rows")
+
+    # 答案里的数字要有数据支撑。只要求"至少有一个对得上"：
+    # 合计、环比增长率这类派生值不会出现在原始单元格里，逐个核对会大面积误报。
+    answer_numbers = _numbers_in(payload.get("answer"))
+    if answer_numbers and rows:
+        evidence_numbers = _numbers_in(
+            " ".join(_cell_text(cell) for row in rows for cell in row)
+        )
+        if not (answer_numbers & evidence_numbers):
+            issues.append("answer_numbers_not_in_result")
+    return issues
+
+
+def _rag_issues(payload: Dict[str, Any]) -> List[str]:
+    issues: List[str] = []
+    docs = payload.get("retrieved_docs") or []
+    citations = payload.get("citations") or []
+    answer = str(payload.get("answer") or "")
+
+    if not docs:
+        issues.append("no_retrieved_docs")
+    if not citations:
+        issues.append("no_citations")
+
+    # 答案里的引用编号必须能在 citations 里找到
+    used_ids = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    if used_ids and citations and max(used_ids) > len(citations):
+        issues.append(f"citation_index_out_of_range({max(used_ids)}>{len(citations)})")
+
+    # 答案里的数字要能在引用原文/召回片段里找到出处
+    answer_numbers = _numbers_in(answer)
+    if answer_numbers and (citations or docs):
+        evidence = " ".join(str(c.get("quote") or "") for c in citations)
+        evidence += " " + " ".join(str(d.get("content") or "") for d in docs)
+        if not (answer_numbers & _numbers_in(evidence)):
+            issues.append("answer_numbers_not_in_evidence")
+    return issues
+
+
+def _severity(issues: List[str], high_issues: tuple) -> str:
+    """按问题前缀判断严重度：high = 根本没拿到证据；low = 拿到证据但有瑕疵。"""
+    for issue in issues:
+        head = issue.split(":")[0].split("(")[0]
+        if head in high_issues:
+            return "high"
+    return "low" if issues else "none"
+
+
+def _evidence_check(trace, scope: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """对一路结果做程序化证据校验，并把结论写进 trace（tool="evidence_check"）。
+
+    返回：{ok, severity, issues, evidence_status, applicable, scope}
+    其中 `evidence_status` 会一并出现在返回 JSON 的 steps[].output 里。
+    """
+    applicable = not payload.get("need_clarification")
+    if not applicable:
+        # 澄清反问本来就不是"给证据"的场景，标成 not_applicable 而不是报 warning
+        issues: List[str] = []
+        severity = "none"
+    elif scope == "sql":
+        issues = _sql_issues(payload)
+        severity = _severity(issues, _SQL_HIGH_ISSUES)
+    elif scope == "rag":
+        issues = _rag_issues(payload)
+        severity = _severity(issues, _RAG_HIGH_ISSUES)
+    else:  # hybrid：两路合并看
+        issues = [f"sql:{i}" for i in _sql_issues(payload)]
+        issues += [f"rag:{i}" for i in _rag_issues(payload)]
+        severity = _severity(issues, _SQL_HIGH_ISSUES + _RAG_HIGH_ISSUES)
+
+    check = {
+        "scope": scope,
+        "applicable": applicable,
+        "ok": not issues,
+        "severity": severity,
+        "issues": issues,
+        "evidence_status": (
+            "not_applicable" if not applicable
+            else "ok" if not issues
+            else "insufficient" if severity == "high" else "warning"
+        ),
+    }
+    with trace.step("evidence_check", {"scope": scope}) as step:
+        if issues:
+            step["status"] = "warning"        # ok / error 之外的第三种状态
+        step["output"] = check
+    return check
+
+
+def _apply_evidence_downgrade(payload: Dict[str, Any], check: Dict[str, Any]) -> Dict[str, Any]:
+    """证据严重缺失时降级：给回答补一句提示 + 压低置信度（不删原文、不改路由）。"""
+    if check.get("severity") != "high":
+        return payload
+    answer = str(payload.get("answer") or "")
+    if any(word in answer for word in _HONEST_PATTERNS):
+        return payload                        # 回答已经承认查不到，不必再叠一句
+    reason = "；".join(check.get("issues") or [])[:160]
+    note = (f"\n\n（⚠️ 证据校验未通过：本次回答缺少{'数据' if check.get('scope') == 'sql' else '文档'}支撑，"
+            f"请核实后再使用。原因：{reason}）")
+    return {
+        **payload,
+        "answer": answer + note,
+        "confidence": min(float(payload.get("confidence") or 0.0), 0.3),
+    }
+
+
+def _combine_checks(*checks: Dict[str, Any]) -> Dict[str, Any]:
+    """多路校验结论合并（mixed 场景：只有所有路都缺证据才算 high）。"""
+    issues = [f"{c.get('scope')}:{i}" for c in checks for i in c.get("issues") or []]
+    all_high = all(c.get("severity") == "high" for c in checks) if checks else False
+    severity = "high" if all_high else ("low" if issues else "none")
+    return {
+        "ok": not issues,
+        "severity": severity,
+        "issues": issues,
+        "evidence_status": "ok" if not issues else "insufficient" if severity == "high" else "warning",
+    }
+
+
 async def run_agent(
     question: str,
     session_id: str,
@@ -142,6 +313,20 @@ async def run_agent(
         route, evidence = detect_route(question)
         step["output"] = {"route": route, "evidence": evidence}
 
+    # 1.5 语义解析：口语词 -> 标准指标 / 字段 / 时间范围
+    # 只做"记录与解释"，不改变路由结果；**解析失败也不中断主流程**，只记空值。
+    with trace.step("semantic_resolve", {"question": question}) as step:
+        try:
+            step["output"] = resolve_semantics(question)
+        except Exception as e:  # pragma: no cover - 语义层异常不该影响问答
+            logger.warning("语义解析失败（不影响主流程）: %s", e)
+            step["output"] = {
+                "matched_metric": None,
+                "matched_alias": None,
+                "time_range": None,
+                "error": f"{type(e).__name__}: {e}",
+            }
+
     # 2. 澄清分支
     if route == "clarify":
         with trace.step("clarify", {"question": question}) as step:
@@ -161,6 +346,8 @@ async def run_agent(
             result = await nl2sql_query(question, trace, **kwargs)
         except Exception as e:  # pragma: no cover - 契约要求子模块不抛，这里再兜一层
             result = _failed_branch("NL2SQL", e)
+        # 证据校验：结果为空 / 执行出错 / 答案数字没有数据支撑 → warning + 降级提示
+        result = _apply_evidence_downgrade(result, _evidence_check(trace, "sql", result))
         return _as_clarify_if_needed("sql", result)
 
     # 4. 纯 RAG 分支
@@ -169,6 +356,8 @@ async def run_agent(
             result = await rag_query(question, trace, **kwargs)
         except Exception as e:  # pragma: no cover
             result = _failed_branch("RAG", e)
+        # 证据校验：没有召回片段 / 引用编号越界 / 答案数字没有出处 → warning + 降级提示
+        result = _apply_evidence_downgrade(result, _evidence_check(trace, "rag", result))
         return _as_clarify_if_needed("rag", result)
 
     # 5. 混合分支（并行调用 SQL 与 RAG，降低耗时）
@@ -196,6 +385,11 @@ async def run_agent(
     if sql_payload.get("need_clarification"):
         return await run_agent_clarify(sql_payload, trace)
 
+    # 融合之前：对两路结果**各自**做证据校验（各留一条 evidence_check 步骤）
+    sql_check = _evidence_check(trace, "sql", sql_payload)
+    rag_check = _evidence_check(trace, "rag", rag_payload)
+    combined_check = _combine_checks(sql_check, rag_check)
+
     merged: Dict[str, Any] = {
         "sql": sql_payload.get("sql"),
         "sql_result": sql_payload.get("sql_result"),
@@ -214,6 +408,9 @@ async def run_agent(
         "parallel": ["nl2sql", "rag"],
         "parallel_wall_ms": parallel_wall_ms,
         "branch_errors": errors,
+        # 把两路证据校验的合并结论摆在这里：一眼看出"融合时手里到底有没有证据"
+        "evidence_status": combined_check["evidence_status"],
+        "evidence_issues": combined_check["issues"],
     }) as step:
         answer, confidence, fusion_error = await _fuse(question, sql_payload, rag_payload, debug)
         step["output"] = answer[:200]
@@ -221,6 +418,8 @@ async def run_agent(
     merged["answer"] = answer
     merged["confidence"] = confidence
     merged["error"] = "; ".join(errors) or fusion_error
+    # 两路都缺证据时降级提示（只有一路缺，另一路还能撑住，不打扰用户）
+    merged = _apply_evidence_downgrade(merged, combined_check)
     return {**merged, "route": "hybrid"}
 
 
