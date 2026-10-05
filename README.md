@@ -10,12 +10,14 @@
 ## 一、快速开始
 
 ### Windows（推荐，两条命令各开一个窗口）
+
 ```bat
 scripts\start_api.bat        :: 后端 http://127.0.0.1:8000
 scripts\start_ui.bat         :: 前端 http://127.0.0.1:8501
 ```
 
 ### Git Bash / Linux / macOS
+
 ```bash
 python -m venv .venv
 source .venv/Scripts/activate      # Windows Git Bash；Linux/macOS 用 .venv/bin/activate
@@ -34,6 +36,22 @@ bash scripts/prepare_demo.sh
 
 > 没配 `LLM_API_KEY` 也能跑：系统自动进入 MOCK 模式，`/health` 会显示 `"mock": true`，
 > 前端侧边栏会给出黄色告警 —— 目的是避免"看起来跑通了、其实是占位文本"。
+
+---
+
+### RAG 补充配置
+
+在仓库根目录执行（Windows PowerShell）：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install PyMuPDF==1.28.2 chromadb==1.5.9 fastembed==0.8.1
+.\.venv\Scripts\python.exe -c "from app.services.rag import _build_pdf_index; import json; print(json.dumps(_build_pdf_index()))"
+```
+
+首次构建索引需要下载中文嵌入模型 `BAAI/bge-small-zh-v1.5`。
+模型缓存和 Chroma 向量库保存在 `data/vector_store/`，不提交 Git，可在本地重新生成。
+
+答案生成调用现有 LLM 封装。本次自测使用 DeepSeek，API 密钥仅在本地 `.env` 配置，不提交 Git；未配置 API 时使用抽取式兜底。
 
 ---
 
@@ -88,18 +106,21 @@ app/
   services/
     agent.py               意图路由 + 编排 + 混合融合 + 分支级兜底      ← A
     nl2sql.py              NL2SQL（当前为契约完整基线）                ← B 替换
-    rag.py                 RAG（当前为契约完整基线）                   ← C 替换
+    rag.py                 PDF 解析、向量检索、规则重排、答案生成与引用  ← C
     sql_engine.py          只读 SQL 执行引擎（拒绝写操作 / 自动 LIMIT）  ← A
     llm.py                 LLM 调用（重试 / 超时 / JSON 模式 / token 统计）
   frontend/
-    streamlit_app.py       会话式前端：推理链路时间轴、SQL 表格、引用溯源
+    streamlit_app.py       会话式前端：推理链路时间轴、SQL 表格、引用溯源 ← C 后续开发与联调
 data/
-  db/schema.sql            表结构（入库）
-  db/demo.sqlite           演示库（.gitignore，由 scripts/seed_db.py 重建）
-  schema_description.json  中文别名 / 枚举 / 指标口径 —— Schema Linking 的依据
-  docs/*.md                知识库文档（RAG 语料）
-  eval/questions.jsonl     20 题评测集（含澄清题、无答案题、多模态占位题）
-  traces/                  推理链路落盘（自动生成）
+  db/schema.sql                  表结构（入库）
+  db/demo.sqlite                 演示库（.gitignore，由 scripts/seed_db.py 重建）
+  schema_description.json        中文别名 / 枚举 / 指标口径 —— Schema Linking 的依据
+  docs/*.md                      原有 Markdown 文档（当前 PDF 向量检索尚未纳入）
+  docs/travel_policy.pdf         Day1 差旅制度示例 PDF：1 页、5 个切片
+  vector_store/                  Chroma 向量库及模型缓存（不提交 Git，可重建）
+  eval/questions.jsonl           31 条评测问题，其中新增 C 的 10 道 Day1 RAG 问题
+  eval/c_rag_day1_results.json    C 的 Day1 RAG 自测结果、来源复核说明及依赖版本
+  traces/                        推理链路落盘（自动生成）
 scripts/
   start_api.sh/.bat        启动后端（端口预检查 + 从任意目录可用）
   start_ui.sh/.bat         启动前端
@@ -116,15 +137,16 @@ docs/demo_script.md        演示脚本与话术
 ## 四、开发与协作
 
 ```bash
-python -m pytest -q                    # 全部测试（含前端 AppTest）
+python -m pytest -q                         # 全部测试（含前端 AppTest）
 python -m pytest tests/test_contract.py -v   # 契约测试：B/C 提交前必跑
-python scripts/run_eval.py             # 一键评测（需后端已启动）
+python scripts/run_eval.py                  # 一键评测（需后端已启动）
 ```
 
 - **接口契约**：见 `docs/contract.md`。改字段先找 A，否则你的字段会被静默丢弃。
 - **工具名表**：`receive / intent / schema_linking / nl2sql_generate / sql_validate / sql_execute /
   sql_repair / rag_rewrite / rag_retrieve / rag_rerank / rag_generate / mm_parse / fusion`。
 - **分支**：`feat/nl2sql`（B）、`feat/rag`（C）、`feat/agent`（A）。
+- **C 的职责**：负责 `app/services/rag.py`、RAG 样本与评测数据，以及 `app/frontend/streamlit_app.py` 的后续开发和联调。后端接口字段变更需与 A 协调。
 
 ---
 
@@ -149,5 +171,8 @@ python scripts/run_eval.py             # 一键评测（需后端已启动）
 - ✅ 推理链路落盘 + 回放接口；未捕获异常降级为结构化响应（不会 500 黑屏）
 - ✅ 20 题评测集 + 一键评测脚本；24 项自动化测试
 - 🚧 待 B：LLM 驱动的 NL2SQL（Schema Linking → 生成 → 校验 → 自修复）
-- 🚧 待 C：向量检索 + 重排（当前为关键词基线与引用溯源）
+- ✅ C 的 Day1 RAG：已实现 PyMuPDF 文本、页码和标题层级提取，Chroma 向量检索、规则重排，以及调用现有 LLM 封装生成答案和引用。
+- ✅ C 的自测：在 1 篇示例 PDF、10 道问题、top_k=2 的条件下，检索命中、预期答案匹配和引用编号有效均为 10/10；全部使用真实 DeepSeek 生成，平均耗时约 3.64 秒。
+- ✅ C 的来源复核：10 条答案与引用片段的助手复核通过，尚未做独立人工复核；RAG 接口契约测试 1 passed。
+- 🚧 C 后续工作：前端联调、原有 Markdown 文档纳入检索、引用高亮改进，以及更多文档和边界情况验证。当前自测未覆盖 Agent 路由与前端全链路，confidence 为启发式分数。
 - 🚧 待补：多模态（图像/表格截图理解）—— 赛题关键词，目前只有 `mm_parse` 占位
