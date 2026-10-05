@@ -45,11 +45,15 @@ bash scripts/prepare_demo.sh
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install PyMuPDF==1.28.2 chromadb==1.5.9 fastembed==0.8.1
-.\.venv\Scripts\python.exe -c "from app.services.rag import _build_pdf_index; import json; print(json.dumps(_build_pdf_index()))"
+.\.venv\Scripts\python.exe -c "from app.services.rag import _build_document_index; import json; print(json.dumps(_build_document_index(), ensure_ascii=True))"
 ```
 
 首次构建索引需要下载中文嵌入模型 `BAAI/bge-small-zh-v1.5`。
 模型缓存和 Chroma 向量库保存在 `data/vector_store/`，不提交 Git，可在本地重新生成。
+
+支持 PDF、Markdown（`.md` / `.markdown`）和 TXT。新增或修改文档后，停止后端、运行上述重建命令，再启动后端。
+PDF 返回真实页码，Markdown 和 TXT 返回 `page=None`。忽略空白后正文完全相同的文档只索引一份，优先保留 PDF；章节内容部分重合的不同文档仍保留。
+当前使用独立集合 `rag_documents_bge_zh_v2`，旧 PDF 集合保留。`_build_pdf_index()` 仍可作为兼容入口调用，但现在会构建全部支持的文档格式。
 
 答案生成调用现有 LLM 封装。本次自测使用 DeepSeek，API 密钥仅在本地 `.env` 配置，不提交 Git；未配置 API 时使用抽取式兜底。
 
@@ -106,7 +110,7 @@ app/
   services/
     agent.py               意图路由 + 编排 + 混合融合 + 分支级兜底      ← A
     nl2sql.py              NL2SQL（当前为契约完整基线）                ← B 替换
-    rag.py                 PDF 解析、向量检索、规则重排、答案生成与引用  ← C
+    rag.py                 PDF / Markdown / TXT 解析、向量检索、重排与引用 ← C
     sql_engine.py          只读 SQL 执行引擎（拒绝写操作 / 自动 LIMIT）  ← A
     llm.py                 LLM 调用（重试 / 超时 / JSON 模式 / token 统计）
   frontend/
@@ -115,11 +119,12 @@ data/
   db/schema.sql                  表结构（入库）
   db/demo.sqlite                 演示库（.gitignore，由 scripts/seed_db.py 重建）
   schema_description.json        中文别名 / 枚举 / 指标口径 —— Schema Linking 的依据
-  docs/*.md                      原有 Markdown 文档（当前 PDF 向量检索尚未纳入）
+  docs/*.md                      Markdown 知识库文档（已纳入向量检索，无页码）
   docs/travel_policy.pdf          差旅制度示例 PDF：1 页、5 个切片
   vector_store/                  Chroma 向量库及模型缓存（不提交 Git，可重建）
   eval/questions.jsonl           31 条评测问题，其中新增 C 的 10 道 Day1 RAG 问题
   eval/c_rag_day1_results.json    C 的 RAG 基础自测结果、来源复核说明及依赖版本
+  eval/c_rag_improvements_results.json  新文档索引的 10 题回归结果和来源复核记录
   traces/                        推理链路落盘（自动生成）
 scripts/
   start_api.sh/.bat        启动后端（端口预检查 + 从任意目录可用）
@@ -176,6 +181,10 @@ python scripts/run_eval.py                  # 一键评测（需后端已启动�
 - ✅ C 的来源复核：10 条答案与引用片段的助手复核通过，尚未做独立人工复核；RAG 接口契约测试 1 passed。
 - ✅ C 的前端基础联调：通过浏览器检查了差旅报销问答、月销售额、地区排名、澄清提示及资料不足回答。PDF 页码、排名图表顺序和本机路径隐藏已通过页面截图确认。
 - ✅ C 的界面展示复核：首页提问引导、结果优先展示、横向排名图、数值千分位和折叠来源已通过用户页面截图核对。
-- 🚧 C 的界面收尾：不足一秒的耗时改用毫秒，全部检索片段统一收进展开区；这两处待页面复核。本轮尚未运行前端自动化测试。
-- 🚧 C 后续工作：原有 Markdown 文档纳入检索、引用高亮改进，以及更多文档和边界情况验证。10 道 RAG 评测仍为模块级测试，页面联调仅覆盖上述案例；尚未证明完整多轮上下文理解，confidence 为启发式分数。
+- ✅ C 的界面收尾：不足一秒的耗时显示为毫秒，全部检索片段统一收进展开区；已通过用户页面截图确认。本轮尚未运行前端自动化测试。
+- ✅ C 的文档覆盖改进：索引已扩展到 PDF、Markdown 和 TXT。当前样本去重后为 1 篇 PDF、2 篇 Markdown，共 25 个切片；跳过与 PDF 正文相同的差旅制度 Markdown。
+- ✅ C 的本轮页面验证：销售统计口径问题检索到 Markdown 原文且不显示虚构页码；差旅报销问题仍回答 5000 元并引用 PDF 第 1 页。仅覆盖这两个案例，TXT 尚未用实际样本验证。
+- ✅ C 的新索引回归：在 `rag_documents_bge_zh_v2`、top_k=2 条件下重跑原有 10 道差旅题，检索命中、预期答案匹配和引用编号有效均为 10/10，错误为 0，全部使用真实 LLM，平均耗时约 3.73 秒。完整答案与所引用的检索片段经助手逐条复核，主要事实有依据；尚未做独立人工复核，部分精炼引用未覆盖全部答案事实，仍需优化。新版本 RAG 接口契约测试 1 passed（8.66 秒）。结果保存于 `data/eval/c_rag_improvements_results.json`，旧报告保留。
+- 🚧 联调发现：销售统计口径问题可能被路由到 SQL 或混合查询，需 A 优化 Agent 路由；本轮未修改 `agent.py`。
+- 🚧 C 后续工作：引用高亮改进，以及更多文档和边界情况验证。10 道 RAG 评测仍为模块级测试，页面联调仅覆盖上述案例；尚未证明完整多轮上下文理解，confidence 为启发式分数。
 - 🚧 待补：多模态（图像/表格截图理解）—— 赛题关键词，目前只有 `mm_parse` 占位

@@ -331,7 +331,7 @@ if not st.session_state.messages:
             st.markdown("#### 查文档")
             st.write("查制度与流程，结合原文和页码核对回答。")
             st.caption("例如：差旅费报销上限是多少？")
-    st.caption("当前展示为示例数据。文档检索仅覆盖已建索引的 PDF；图像与表格理解尚未接入。")
+    st.caption("当前展示为示例数据。可检索已建索引的 PDF、Markdown 和 TXT 文档；图像与表格理解尚未接入。")
     picked = st.pills(
         "试试这些问题：", list(SAMPLE_QUESTIONS.keys()), label_visibility="collapsed"
     )
