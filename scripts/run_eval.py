@@ -30,7 +30,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
-
+import sys
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVAL = ROOT / "data" / "eval" / "questions.jsonl"
 DEFAULT_REPORT = ROOT / "data" / "eval" / "report.md"

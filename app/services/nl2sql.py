@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import json
 import re
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.config import settings
 from app.core.logging_setup import get_logger
-from app.services import llm, sql_engine
+from app.services import llm, semantic, sql_engine
 
 logger = get_logger(__name__)
 
@@ -89,119 +90,304 @@ _ANSWER_SYSTEM = """你是数据分析助手。根据用户问题和 SQL 查询�
 
 
 # =====================================================================
-# 规则版兜底（A 的基线逻辑，离线/模型失败时使用）
+# 规则版兜底（**全部从语义层读取**，不再硬编码表名/列名/指标名）
+#
+# 设计：schema_description.json 是唯一事实来源。
+#   - 指标：business_metrics（label / aliases / formula / default_where）
+#   - 字段：columns（name / chinese_name / aliases / enum / type）
+#   - 过滤取值：直接查库拿真实值（semantic.values），不维护别名表
+# 这样 A 改数据层时，这里不必跟着改 —— 之前硬编码 sales_orders/channel/category
+# 就是数据层换掉后规则版全线失配的根因。
 # =====================================================================
 
-_METRIC_RULES: List[Dict[str, Any]] = [
-    {
-        "keywords": ["销售额", "营收", "收入", "gmv", "营业额"],
-        "table": "sales_orders",
-        "expr": "SUM(amount)",
-        "label": "销售额",
-        "default_where": ["status = '已完成'"],
-    },
-    {
-        "keywords": ["订单数", "订单量", "多少单", "单量", "笔数"],
-        "table": "sales_orders",
-        "expr": "COUNT(*)",
-        "label": "订单数",
-        "default_where": ["status = '已完成'"],
-    },
-    {
-        "keywords": ["客单价", "平均订单"],
-        "table": "sales_orders",
-        "expr": "ROUND(AVG(amount), 2)",
-        "label": "客单价",
-        "default_where": ["status = '已完成'"],
-    },
-    {
-        "keywords": ["销量", "件数"],
-        "table": "sales_orders",
-        "expr": "SUM(quantity)",
-        "label": "销量",
-        "default_where": ["status = '已完成'"],
-    },
-]
+_AGG_EXPR_RE = re.compile(r"^(sum|count|avg|max|min)\s*\(\s*(?:\w+\s*\.\s*)?(\w+)\s*\)$", re.I)
+_GROUP_MARKERS = ("按", "各", "分", "每", "排名", "排行", "对比", "top", "最高", "最低")
 
-_DIMENSION_RULES: List[Dict[str, Any]] = [
-    {"keywords": ["按地区", "各地区", "分地区", "大区", "区域", "地区"],
-     "column": "region", "label": "地区"},
-    {"keywords": ["按渠道", "各渠道", "分渠道", "渠道"],
-     "column": "channel", "label": "渠道"},
-    {"keywords": ["按品类", "各品类", "分品类", "产品线", "品类"],
-     "column": "category", "label": "品类"},
-    {"keywords": ["按月", "每月", "月度", "各月", "月份"],
-     "column": "month", "label": "月份"},
-    {"keywords": ["按客户", "各客户", "客户排名", "最高的客户", "客户"],
-     "column": "customer_name", "label": "客户"},
-]
-
-_FILTER_ALIASES: Dict[str, str] = {
-    "华东": "region = '华东'",
-    "华南": "region = '华南'",
-    "华北": "region = '华北'",
-    "西南": "region = '西南'",
-    "线上": "channel = '线上'",
-    "线下": "channel = '线下'",
-    "分销": "channel = '分销'",
-    "智能硬件": "category = '智能硬件'",
-    "软件服务": "category = '软件服务'",
-    "耗材配件": "category = '耗材配件'",
-    "解决方案": "category = '解决方案'",
-}
+# 销售冠军这类"公式不是聚合"的指标：需要专门 SQL 形态，不能套模板
+_CHAMPION_WORDS = ("冠军", "销冠", "业绩冠军", "销售第一")
+# Top-N：前 3 名 / 排名前 2 / top3
+_TOP_N_PATTERN = re.compile(r"(?:前|top)\s*([0-9一二三四五]+)\s*(?:名|位|个)?", re.I)
+_TOP_N_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
 _MONTH_PATTERN = re.compile(r"(20\d{2})\s*年\s*(\d{1,2})\s*月")
 _YEAR_PATTERN = re.compile(r"(20\d{2})\s*年")
+# 季度：2024年第一季度 / 2024Q1 / 2024 年 2 季度
+_QUARTER_PATTERN = re.compile(
+    r"(20\d{2})\s*年?\s*(?:第\s*)?([一二三四1234])\s*季度|(20\d{2})?\s*[Qq]([1-4])"
+)
+_QUARTER_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
+_MOM_WORDS = ("环比",)
+_YOY_WORDS = ("同比",)
+
+# 跨表关联规则：规则版只覆盖这一条（B 的 LLM 路径可自行推断）
+_JOIN_RULES: Dict[Tuple[str, str], str] = {
+    ("sales", "employees"): "{sales}.salesperson = {employees}.name",
+}
+
+
+def _metric_expr(formula: str) -> Optional[str]:
+    """把语义层公式转成可直接使用的聚合表达式：'SUM(sales.amount)' -> 'SUM(amount)'。
+
+    非聚合公式（销售冠军的整条 SELECT、增长率的算术式）返回 None —— 由专门分支处理，
+    不要硬塞进模板 SQL。
+    """
+    match = _AGG_EXPR_RE.match(str(formula or "").strip())
+    if not match:
+        return None
+    return f"{match.group(1).upper()}({match.group(2)})"
+
+
+def _normalize_schema(desc: Dict[str, Any]) -> Dict[str, Any]:
+    """把语义层归一化成统一的「表 -> {columns, metrics}」视图。
+
+    兼容两种字段写法（早期 name/alias + 表内 metrics；当前 table_name/chinese_name +
+    顶层 business_metrics），下游（规则版 Linking、LLM 的 schema_brief、default_where 查询）
+    只认这一种结构，避免再出现"改了数据层、代码全瞎"的情况。
+    """
+    metrics_by_table: Dict[str, List[Dict[str, Any]]] = {}
+    for metric in desc.get("business_metrics", []) or []:
+        label = metric.get("metric") or metric.get("name") or ""
+        if not label:
+            continue
+        formula = str(metric.get("formula") or metric.get("expr") or "")
+        metrics_by_table.setdefault(str(metric.get("table") or ""), []).append({
+            "name": label,
+            "expr": _metric_expr(formula) or formula,
+            "formula": formula,
+            "synonyms": [str(a) for a in (metric.get("aliases") or metric.get("synonyms") or [])],
+            "default_where": [str(w) for w in (metric.get("default_where") or [])],
+            "description": metric.get("description") or "",
+        })
+
+    tables: List[Dict[str, Any]] = []
+    for table in desc.get("tables", []) or []:
+        name = table.get("table_name") or table.get("name") or ""
+        if not name:
+            continue
+        columns: List[Dict[str, Any]] = []
+        for col in table.get("columns", []) or []:
+            columns.append({
+                "name": col.get("name") or "",
+                "type": col.get("type") or "",
+                "alias": col.get("chinese_name") or col.get("alias") or "",
+                "aliases": [str(a) for a in (col.get("aliases") or [])],
+                "enum": [str(v) for v in (col.get("enum") or [])],
+                "unit": col.get("unit") or "",
+                "note": col.get("note") or col.get("format") or "",
+            })
+        tables.append({
+            "name": name,
+            "alias": table.get("chinese_name") or table.get("alias") or name,
+            "description": table.get("description") or "",
+            "grain": table.get("grain") or "",
+            "columns": columns,
+            "metrics": metrics_by_table.get(name) or list(table.get("metrics") or []),
+            "caveats": list(table.get("caveats") or []),
+        })
+    return {"tables": tables}
+
+
+@lru_cache(maxsize=1)
+def _schema_desc() -> Dict[str, Any]:
+    """语义层（归一化视图，带缓存）。调用方只读，不要修改返回值。"""
+    try:
+        return _normalize_schema(sql_engine.get_schema_description() or {})
+    except Exception as exc:
+        logger.warning("读取 schema 描述失败：%s", exc)
+        return {"tables": []}
+
+
+# --------------------------------------------------------------------- 识别
+def _all_metrics() -> List[Dict[str, Any]]:
+    """语义层里登记的全部指标（标准名 + 同义词 -> 指标定义）。"""
+    metrics: List[Dict[str, Any]] = []
+    for table in _schema_desc().get("tables", []):
+        for metric in table.get("metrics", []):
+            metrics.append({**metric, "table": table["name"], "table_alias": table["alias"]})
+    return metrics
+
+
+def _match_metric(question: str) -> Optional[Dict[str, Any]]:
+    """最长匹配优先：先说指标（语义层），再退到数值列的中文名/同义词。
+
+    语义层没登记的数值列（例如 quantity=销售数量）也要能用 —— 否则
+    "查询2024年3月的销售数量" 会因为"没有这个指标"被误判成需要澄清。
+    """
+    best: Optional[Dict[str, Any]] = None
+    best_len = 0
+
+    for metric in _all_metrics():
+        for word in [metric["name"], *(metric.get("synonyms") or [])]:
+            if word and word in question and len(str(word)) > best_len:
+                # label 是 B 的下游代码沿用的键名，这里与 name 保持一致，避免两边改名
+                best, best_len = {**metric, "label": metric["name"], "kind": "agg"}, len(str(word))
+
+    if best:
+        if any(w in question for w in _CHAMPION_WORDS) or best["name"] in _CHAMPION_WORDS:
+            best["kind"] = "champion"
+            best["expr"] = "COUNT(*)"       # 占位，冠军走专门的 SQL 形态
+        elif not _metric_expr(best.get("formula") or ""):
+            best["kind"] = "unsupported"    # 如"增长率"：公式不是聚合，需要两个期间
+        return best
+
+    for table in _schema_desc().get("tables", []):
+        for col in table.get("columns", []):
+            if (col.get("type") or "").upper() not in ("REAL", "INTEGER"):
+                continue
+            for label in [col.get("alias"), *(col.get("aliases") or [])]:
+                if label and label in question and len(str(label)) > best_len:
+                    best, best_len = {
+                        "name": label, "label": label, "expr": f"SUM({col['name']})",
+                        "formula": f"SUM({col['name']})", "synonyms": [], "default_where": [],
+                        "table": table["name"], "table_alias": table["alias"], "kind": "agg",
+                    }, len(str(label))
+    return best
+
+
+def _match_dimension(question: str) -> Optional[Dict[str, str]]:
+    """分组维度：必须有明确分组意图（按/各/分/每/排名…），否则不做 GROUP BY。"""
+    if not any(marker in question for marker in _GROUP_MARKERS):
+        return None
+    for table in _schema_desc().get("tables", []):
+        for col in table.get("columns", []):
+            if (col.get("type") or "").upper() not in ("TEXT", ""):
+                continue
+            if col["name"] in ("month", "hire_date", "id"):
+                continue
+            for label in semantic.dimension_labels(col["name"]):
+                if label and len(str(label)) >= 2 and str(label) in question:
+                    return {"column": col["name"], "label": col.get("alias") or col["name"],
+                            "table": table["name"]}
+    return None
+
+
+def _match_filters(question: str, table: Optional[str]) -> List[str]:
+    """时间 + 取值过滤。取值直接查库里的真实值，不维护别名表。"""
+    where: List[str] = []
+    quarter = _parse_quarter(question)
+    month_match = _MONTH_PATTERN.search(question)
+    if quarter:
+        where.append(f"month BETWEEN '{quarter[0]}' AND '{quarter[1]}'")
+    elif month_match:
+        where.append(f"month = '{month_match.group(1)}-{int(month_match.group(2)):02d}'")
+    else:
+        year_match = _YEAR_PATTERN.search(question)
+        if year_match:
+            where.append(f"substr(month, 1, 4) = '{year_match.group(1)}'")
+
+    if not table:
+        return where
+    prefix = f"{table}."
+    for key, values in semantic.values().items():
+        if not key.startswith(prefix):
+            continue
+        column = key.split(".", 1)[1]
+        for value in values:
+            if value and value in question:
+                clause = f"{column} = '{value}'"
+                if clause not in where:
+                    where.append(clause)
+                break
+    return where
+
+
+def _match_join(question: str, base_table: Optional[str]) -> Optional[Dict[str, Any]]:
+    """问句点名了**另一张表**的列（如 employees.职位）→ 需要跨表关联。"""
+    if not base_table:
+        return None
+    tables = {t["name"]: t for t in _schema_desc().get("tables", [])}
+    for (base, other), condition in _JOIN_RULES.items():
+        if base != base_table or other not in tables:
+            continue
+        other_columns = tables[other].get("columns", [])
+
+        # ① 另一张表上的取值过滤（如 employees.department = '销售部'）
+        extra_where: List[str] = []
+        for key, values in semantic.values().items():
+            if not key.startswith(f"{other}."):
+                continue
+            column = key.split(".", 1)[1]
+            for value in values:
+                if value and value in question:
+                    extra_where.append(f"e.{column} = '{value}'")
+                    break
+
+        # ② 另一张表被点名的列（如 职位）
+        for col in other_columns:
+            if col["name"] == "id":
+                continue
+            for label in [col.get("alias"), *(col.get("aliases") or [])]:
+                if label and len(str(label)) >= 2 and str(label) in question:
+                    return {"table": other, "column": col["name"], "label": col.get("alias"),
+                            "on": condition, "extra_where": extra_where}
+    return None
+
+
+def _parse_quarter(question: str) -> Optional[Tuple[str, str]]:
+    """'2024年第一季度' -> ('2024-01', '2024-03')。"""
+    match = _QUARTER_PATTERN.search(question)
+    if not match:
+        return None
+    if match.group(1):
+        year, quarter = match.group(1), _QUARTER_NUM.get(match.group(2), 0)
+    else:
+        year, quarter = match.group(3) or "", int(match.group(4))
+    if not year or not quarter:
+        return None
+    return f"{year}-{(quarter - 1) * 3 + 1:02d}", f"{year}-{quarter * 3:02d}"
+
+
+def _parse_top_n(question: str) -> Optional[int]:
+    match = _TOP_N_PATTERN.search(question)
+    if not match:
+        return None
+    raw = match.group(1)
+    value = _TOP_N_NUM.get(raw) if raw in _TOP_N_NUM else int(raw) if raw.isdigit() else None
+    return value if value and value > 0 else None
+
+
+def _month_minus_one(month: str) -> str:
+    year, mon = (int(part) for part in month.split("-"))
+    mon -= 1
+    if mon == 0:
+        year, mon = year - 1, 12
+    return f"{year}-{mon:02d}"
 
 
 def _linking_by_rules(question: str, trace) -> Dict[str, Any]:
-    """规则版 Schema Linking（兜底路径）。"""
+    """规则版 Schema Linking（兜底路径）—— 指标/维度/过滤全部来自语义层 + 库里真实取值。"""
     with trace.step("schema_linking", {"question": question, "mode": "rules"}) as s:
-        metric = None
-        for rule in _METRIC_RULES:
-            if any(k in question for k in rule["keywords"]):
-                metric = rule
-                break
+        metric = _match_metric(question)
+        dimension = _match_dimension(question)
+        where = _match_filters(question, (metric or {}).get("table"))
+        join = _match_join(question, (metric or {}).get("table"))
 
-        dimension = None
-        for rule in _DIMENSION_RULES:
-            if any(k in question for k in rule["keywords"]):
-                dimension = rule
-                break
-
-        # 过滤值优先于分组：说"线上渠道的订单数"是要过滤，不是要按渠道拆开；
-        # 只有出现明确分组意图（按/各/分/每）时才保留分组。
-        where: List[str] = []
-        month_match = _MONTH_PATTERN.search(question)
-        year_match = _YEAR_PATTERN.search(question)
-        if month_match:
-            where.append(f"month = '{month_match.group(1)}-{int(month_match.group(2)):02d}'")
-        elif year_match:
-            where.append(f"substr(month, 1, 4) = '{year_match.group(1)}'")
-        for alias, cond in _FILTER_ALIASES.items():
-            if alias in question:
-                where.append(cond)
-
-        explicit_group = any(marker in question for marker in ("按", "各", "分", "每"))
-        if dimension and not explicit_group:
-            col = dimension["column"]
-            if any(cond.startswith(col + " ") or cond.startswith(col + "=") for cond in where):
+        # 具体过滤值优先于分组：说"华东地区的销售额"是要过滤，而非按地区拆开
+        if dimension and not any(m in question for m in ("按", "各", "分", "每")):
+            column = dimension["column"]
+            if any(w.startswith(f"{column} ") for w in where):
                 dimension = None
 
         s["output"] = {
             "mode": "rules",
-            "metric": metric["label"] if metric else None,
+            "metric": metric["name"] if metric else None,
+            "metric_kind": metric.get("kind") if metric else None,
             "dimension": dimension["label"] if dimension else None,
             "filters": where,
-            "table": metric["table"] if metric else None,
+            "table": metric.get("table") if metric else None,
+            "join": join["table"] if join else None,
         }
         return {
             "metric": metric,
             "dimension": dimension,
             "where": where,
+            "join": join,
             "columns": _used_columns(metric, dimension, where),
             "reason": (
-                f"规则命中指标「{metric['label']}」" if metric else ""
+                f"语义层命中指标「{metric['name']}」"
+                + (f"，按「{dimension['label']}」分组" if dimension else "")
+                + (f"，关联 {join['table']}" if join else "")
+                if metric else ""
             ),
             "mode": "rules",
         }
@@ -273,21 +459,102 @@ async def _linking_by_llm(
 # =====================================================================
 
 def _generate_sql_by_template(question: str, linking: Dict[str, Any]) -> Optional[str]:
-    """规则版模板 SQL（兜底）。"""
+    """规则版模板 SQL（兜底）。
+
+    覆盖：聚合 / Top-N / 多表关联 / 销售冠军 / 环比 / 时间过滤下的按产品拆分。
+    linking 会被回写 kind / top_n / implicit_dimension，供答案模板分支使用。
+    """
     metric = linking.get("metric")
     if not metric:
         return None
-    dimension = linking.get("dimension")
-    where = list(metric.get("default_where") or []) + list(linking.get("where") or [])
+    if metric.get("kind") == "unsupported":
+        return None                       # 需要两个期间的指标（增长率）→ 由上层澄清
 
+    table = metric["table"]
+    expr = metric.get("expr") or f"SUM({metric.get('column') or 'amount'})"
+    label = metric.get("label") or metric["name"]
+    where = list(metric.get("default_where") or []) + list(linking.get("where") or [])
+    dimension = linking.get("dimension")
+    join = linking.get("join")
+
+    # ---- ① 销售冠军：专门的 SQL 形态（口径由语义层的 default_where 提供）----
+    if metric.get("kind") == "champion":
+        where = [w for w in where if not w.startswith("salesperson")]
+        linking["kind"] = "champion"
+        return (
+            f"SELECT salesperson AS 销售员, SUM(amount) AS 销售额\n"
+            f"FROM {table}"
+            + (f"\nWHERE {' AND '.join(where)}" if where else "")
+            + "\nGROUP BY salesperson\nORDER BY 销售额 DESC\nLIMIT 1"
+        )
+
+    # ---- ② 环比：LAG 窗口函数。必须先在 CTE 里物化窗口，再在外层 WHERE 过滤，
+    #         否则同层过滤会把上一行裁掉，LAG 返回 NULL。
+    if any(w in question for w in _MOM_WORDS):
+        target_match = _MONTH_PATTERN.search(question)
+        if not target_match:
+            return None
+        target = f"{target_match.group(1)}-{int(target_match.group(2)):02d}"
+        base_filters = [w for w in where if not w.startswith(("month", "substr(month"))]
+        linking["kind"] = "mom"
+        return (
+            "WITH monthly AS (\n"
+            f"  SELECT month, {expr} AS 月{label}\n"
+            f"  FROM {table}"
+            + (f"\n  WHERE {' AND '.join(base_filters)}" if base_filters else "")
+            + "\n  GROUP BY month\n"
+            "), with_prev AS (\n"
+            f"  SELECT month, 月{label}, LAG(月{label}) OVER (ORDER BY month) AS 上月{label}\n"
+            "  FROM monthly\n"
+            ")\n"
+            f"SELECT month AS 月份, 月{label}, 上月{label},\n"
+            f"       ROUND((月{label} - 上月{label}) * 100.0 / 上月{label}, 2) AS 环比增长率\n"
+            "FROM with_prev\n"
+            f"WHERE month = '{target}'\n"
+            "LIMIT 5"
+        )
+
+    # ---- ③ 多表关联：问句点名了另一张表的列（如 employees.职位 / 部门）----
+    if join:
+        dim = dimension or {"column": "salesperson", "label": "销售员"}
+        extra = list(join.get("extra_where") or [])
+        aliased = [w if w.startswith(("s.", "e.")) else f"s.{w}" for w in where + extra]
+        on_clause = join["on"].format(sales="s", employees="e")
+        linking["dimension"] = dim
+        linking["kind"] = "join"
+        return (
+            f"SELECT s.{dim['column']} AS {dim['label']}, e.{join['column']} AS {join['label']}, "
+            f"{expr} AS {label}\n"
+            f"FROM {table} s\n"
+            f"JOIN {join['table']} e ON {on_clause}"
+            + (f"\nWHERE {' AND '.join(aliased)}" if aliased else "")
+            + f"\nGROUP BY s.{dim['column']}, e.{join['column']}\nORDER BY 3 DESC"
+        )
+
+    # ---- ④ 有月份/季度过滤但没说拆分维度 → 默认按产品拆开（口径约定：既给明细又给合计）----
+    if (dimension is None and table == "sales"
+            and any(w.startswith(("month", "substr(month")) for w in where)):
+        dimension = {"column": "product_name", "label": "产品"}
+        linking["dimension"] = dimension
+        linking["implicit_dimension"] = True
+
+    # ---- ⑤ 聚合（可选 GROUP BY）+ Top-N（前 N 名 → LIMIT N）----
     select_parts: List[str] = []
     group_by = ""
     if dimension:
         select_parts.append(f"{dimension['column']} AS {dimension['label']}")
         group_by = f"\nGROUP BY {dimension['column']}\nORDER BY 2 DESC"
-    select_parts.append(f"{metric['expr']} AS {metric['label']}")
+    select_parts.append(f"{expr} AS {label}")
 
-    sql = f"SELECT {', '.join(select_parts)}\nFROM {metric['table']}"
+    top_n = _parse_top_n(question) if dimension else None
+    if top_n:
+        group_by += f"\nLIMIT {top_n}"
+        linking["top_n"] = top_n
+        linking["kind"] = "top_n"
+    else:
+        linking.setdefault("kind", "agg")
+
+    sql = f"SELECT {', '.join(select_parts)}\nFROM {table}"
     if where:
         sql += "\nWHERE " + "\n  AND ".join(where)
     return sql + group_by
@@ -437,18 +704,53 @@ def _answer_by_template(
     sql_result: Dict[str, Any],
     metric_label: str,
     dimension_label: Optional[str] = None,
+    linking: Optional[Dict[str, Any]] = None,
 ) -> str:
+    """规则版答案（兜底）：按 linking.kind 分支组织，保证数字口径与 SQL 一致。"""
     if sql_result.get("error"):
         return f"查询未成功：{sql_result['error']}"
     rows = sql_result.get("rows") or []
     if not rows or all(all(v is None for v in row) for row in rows):
         return "查询执行成功，但在该条件下没有找到数据（可能该时间范围或筛选条件暂无记录）。"
+
+    kind = (linking or {}).get("kind") or "agg"
+
+    # 销售冠军：结果 = [销售员, 销售额]
+    if kind == "champion":
+        return f"销售冠军是 {rows[0][0]}，其已完成订单销售额为 {_fmt_num(rows[0][-1])}。"
+
+    # 环比：结果 = [月份, 本期, 上期, 环比增长率]
+    if kind == "mom":
+        month, current, previous, rate = rows[0][0], rows[0][1], rows[0][2], rows[0][3]
+        if rate is None:
+            return f"{month} 的{metric_label}为 {_fmt_num(current)}，但没有上一期数据，无法计算环比。"
+        direction = "增长" if float(rate) >= 0 else "下降"
+        return (f"{month} 的{metric_label}为 {_fmt_num(current)}（上期为 {_fmt_num(previous)}），"
+                f"环比{direction} {abs(float(rate)):.2f}%。")
+
+    # 多表关联：结果 = [维度值, 关联表字段, 指标值]
+    if kind == "join":
+        join_label = ((linking or {}).get("join") or {}).get("label") or ""
+        items = "、".join(f"{r[0]}（{r[1]}）{_fmt_num(r[-1])}" for r in rows[:6])
+        scope = f"{metric_label}（按{dimension_label}，含{join_label}）" if dimension_label else metric_label
+        return f"{scope}：{items}。"
+
     if len(rows) == 1 and len(rows[0]) == 1:
         return f"根据数据库查询，{metric_label}为 {_fmt_num(rows[0][0])}。"
+
     scope = f"{metric_label}（按{dimension_label}）" if dimension_label else metric_label
-    head = "、".join(f"{r[0]} {_fmt_num(r[-1])}" for r in rows[:5])
+    if kind == "top_n":
+        scope = f"{metric_label}（按{dimension_label}排名前 {(linking or {}).get('top_n')}）"
+    items = "、".join(f"{r[0]} {_fmt_num(r[-1])}" for r in rows[:5])
     more = f"，共 {len(rows)} 组" if len(rows) > 5 else ""
-    return f"{scope}查询结果（前 5 组）：{head}{more}。"
+    total = ""
+    # 时间过滤下默认按产品拆分时补一个合计（与"既给明细又给合计"的口径约定一致）
+    if (linking or {}).get("implicit_dimension"):
+        try:
+            total = f"（合计 {_fmt_num(sum(float(r[-1]) for r in rows if r[-1] is not None))}）"
+        except (TypeError, ValueError):
+            total = ""
+    return f"{scope}：{items}{more}{total}。"
 
 
 async def _answer_by_llm(question: str, sql_result: Dict[str, Any]) -> str:
@@ -495,14 +797,6 @@ def _history_context(history: Optional[List[dict]], turns: int = 3) -> str:
         if a:
             lines.append(f"助手：{str(a)[:160]}")
     return "\n".join(lines)
-
-
-def _schema_desc() -> Dict[str, Any]:
-    try:
-        return sql_engine.get_schema_description() or {}
-    except Exception as exc:
-        logger.warning("读取 schema 描述失败：%s", exc)
-        return {}
 
 
 def _default_where_for(table: str, metric_label: Optional[str]) -> List[str]:
@@ -609,7 +903,42 @@ def _schema_used(linking: Dict[str, Any]) -> List[Dict[str, Any]]:
     }]
 
 
+def _available_metrics() -> List[str]:
+    """语义层里登记的指标名（用于动态生成澄清话术，避免写死业务词）。"""
+    names: List[str] = []
+    for metric in _all_metrics():
+        name = metric.get("name")
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _available_dimensions() -> List[str]:
+    """语义层里的可拆分维度（文本列 + 月份），同样动态取。"""
+    labels: List[str] = []
+    for table in _schema_desc().get("tables", []):
+        for col in table.get("columns", []):
+            if (col.get("type") or "").upper() not in ("TEXT", ""):
+                continue
+            if col["name"] in ("id", "hire_date"):
+                continue
+            label = col.get("alias") or col["name"]
+            if label and label not in labels:
+                labels.append(label)
+    return labels
+
+
 def _clarify_payload(question: str, linking: Dict[str, Any]) -> Dict[str, Any]:
+    """指标无法确定时的澄清反问。
+
+    可选指标 / 维度全部从语义层动态生成 —— 语义层换了数据域，话术跟着变，
+    不会留下写死的旧业务词（这对"换数据集不改代码"很关键）。
+    """
+    metrics = _available_metrics()
+    dimensions = _available_dimensions()
+    text = "为了给你准确的数字，需要先明确查询口径 —— 请补充：① 时间范围（例如 2024年1月，或某个月份/季度）；"
+    text += f"② 指标（{' / '.join(metrics[:5])}）；" if metrics else "② 指标；"
+    text += f"③ 拆分维度（{' / '.join(dimensions[:5])}）。" if dimensions else "③ 拆分维度。"
     return {
         "answer": "我需要更多信息才能查询数据库。",
         "sql": None,
@@ -618,10 +947,7 @@ def _clarify_payload(question: str, linking: Dict[str, Any]) -> Dict[str, Any]:
         "rewritten_question": linking.get("rewritten_question") or question,
         "confidence": 0.2,
         "need_clarification": True,
-        "clarification_question": linking.get("clarification_question") or (
-            "请问要查询哪个指标？（可选：销售额 / 订单数 / 客单价 / 销量），"
-            "以及是否需要按地区、渠道、品类或月份拆分？"
-        ),
+        "clarification_question": linking.get("clarification_question") or text,
         "error": None,
     }
 
@@ -741,7 +1067,7 @@ async def query(
         if use_llm and not sql_result.get("error"):
             answer = await _answer_by_llm(question, sql_result)
         if not answer:
-            answer = _answer_by_template(sql_result, metric_label, dimension_label)
+            answer = _answer_by_template(sql_result, metric_label, dimension_label, linking)
 
         # ---- 7. 置信度 ----
         if sql_result.get("error"):

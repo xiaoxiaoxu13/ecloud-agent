@@ -36,7 +36,14 @@ SQL_KEYWORDS = [
     "销售额", "销售数量", "销量", "销售员", "销售人", "业绩", "营收", "利润", "金额",
     "数量", "工资", "薪资", "冠军", "销冠", "统计", "排名", "排行", "最高", "最低",
     "平均", "合计", "总计", "占比", "同比", "环比", "各", "按",
+    # 排序/极值类问法："最多/最少/前几"是明确的取数意图
+    "最多", "最少", "前几", "最大", "最小",
+    # 疑问代词：单独出现不足以判定问数（"报销负责人是谁"应走文档），
+    # 只有与其他 SQL 关键词同时出现时才生效 —— 见 _WEAK_SQL_KEYWORDS。
+    "是谁",
 ]
+# 弱关键词：命中它们本身不构成"取数意图"，必须搭配其他 SQL 关键词才算。
+_WEAK_SQL_KEYWORDS = {"是谁"}
 RAG_KEYWORDS = [
     "文档", "知识", "制度", "规定", "规范", "手册", "流程", "标准", "政策", "要求",
     "报告", "方案", "内容", "说明", "解释", "总结", "介绍", "方法论", "经验",
@@ -51,27 +58,44 @@ CLARIFY_KEYWORDS = ["增长", "变化", "情况", "怎么样", "好不好", "表
 # 自带完整口径的指标（不需要额外的时间/维度就能算）
 SELF_CONTAINED_METRICS = ["冠军", "销冠", "第一"]
 # 指标词：用于判断"提了指标但没说范围"
-METRIC_TERMS = ["销售额", "销售数量", "销量", "金额", "营收", "利润", "数量", "业绩", "工资", "薪资"]
+METRIC_TERMS = [
+    "销售额", "销售数量", "销量", "金额", "营收", "利润", "数量", "业绩", "工资", "薪资",
+    "冠军", "销冠",          # 冠军/销冠是自带口径的指标，见 SELF_CONTAINED_METRICS
+]
+# 时间表达：正则 + 宽松提示词取**并集**。
+# 只留正则会丢掉"全年/按月/月度"这类不含具体数字的表达（它们只有"年/月"两个字），
+# 所以这里保留宽松提示词，再用正则补上 Q1~Q4、明年、下个月等写法。
+_TIME_PATTERN = re.compile(
+    r"\d{4}|\d{1,2}\s*月份?|去年|今年|明年|上年|上个月|本月|下个月|季度|[Qq][1-4]"
+)
+_TIME_HINTS = ("2024", "2025", "去年", "今年", "月", "季度", "年")
 
 
 def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
     """识别用户意图，返回 (路由, 识别依据)。纯规则，可单测。"""
     q = question.lower()
     matched_sql = [k for k in SQL_KEYWORDS if k in q]
+    # 强 SQL 信号：排除"是谁"这类只有搭配别人才算数的疑问代词
+    strong_sql = [k for k in matched_sql if k not in _WEAK_SQL_KEYWORDS]
     matched_rag = [k for k in RAG_KEYWORDS if k in q]
     matched_policy = [k for k in POLICY_TERMS if k in q]
     matched_clarify = [k for k in CLARIFY_KEYWORDS if k in q]
     matched_metric = [k for k in METRIC_TERMS if k in q]
 
-    has_time = any(t in q for t in ["2024", "2025", "去年", "今年", "上月", "本月", "季度", "年", "月"])
+    # 时间表达：正则 + 宽松提示词取并集（保留"年/月"是为了不丢"全年/按月/月度"这类写法）
+    has_time = bool(_TIME_PATTERN.search(q)) or any(t in q for t in _TIME_HINTS)
     scope = has_data_scope(q)   # 有人名/地区/产品/枚举值/年份 → 说明给了具体数据范围
 
     # 1. 政策制度类问题优先：除非同时点名了具体数据范围（人名/地区/年份…）
     if matched_policy and not scope:
         return "rag", {"matched": matched_policy, "rule": "命中政策制度类词且无具体数据范围"}
 
-    # 2. 模糊问题（业绩增长怎么样…）先澄清
-    if matched_clarify and not (has_time and matched_metric):
+    # 2. 模糊问题（业绩增长怎么样…）先澄清。
+    #    例外：问题本身已带**明确取数信号**（命中 SQL 关键词，且时间/指标至少有一个）时，
+    #    不要再拦成澄清 —— 这类问题路由到 sql/hybrid 后，下游（NL2SQL 的周期对比分支）
+    #    还能给出更准确的追问，而不是在入口就被模糊化。
+    strong_sql_signal = bool(strong_sql) and (has_time or bool(matched_metric))
+    if matched_clarify and not (has_time and matched_metric) and not strong_sql_signal:
         return "clarify", {"matched": matched_clarify, "rule": "缺少时间或指标维度"}
 
     # 3. 提了指标却没有范围 → 澄清（例如"销售额是多少"没有口径）
@@ -79,11 +103,12 @@ def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
         return "clarify", {"matched": matched_metric, "rule": "有指标但缺时间/维度口径"}
 
     # 4. 混合问题
-    if matched_sql and matched_rag:
-        return "hybrid", {"matched_sql": matched_sql, "matched_rag": matched_rag, "rule": "同时命中 SQL 与 RAG 关键词"}
+    if strong_sql and matched_rag:
+        return "hybrid", {"matched_sql": matched_sql, "matched_rag": matched_rag,
+                          "rule": "同时命中 SQL 与 RAG 关键词"}
 
     # 5. 纯 SQL
-    if matched_sql:
+    if strong_sql:
         return "sql", {"matched": matched_sql, "rule": "命中 SQL 关键词"}
 
     # 6. 兜底走 RAG（文档问答）
