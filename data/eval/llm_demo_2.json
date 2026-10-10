@@ -1,0 +1,345 @@
+{
+  "trace_id": "42f79bbd-644a-445d-b968-987a23f18c62",
+  "session_id": "llm-demo-2",
+  "answer": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。[1][2][3]",
+  "route": "rag",
+  "sql": null,
+  "sql_result": null,
+  "schema_used": null,
+  "rewritten_question": null,
+  "retrieved_docs": [
+    {
+      "doc_id": "travel_policy",
+      "chunk_id": "travel_policy#p1#c2",
+      "title": "差旅费管理制度 / 报销标准",
+      "source": "travel_policy.pdf",
+      "page": 1,
+      "score": 0.8532,
+      "rerank_score": 0.9046,
+      "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+      "highlight": [
+        "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+      ]
+    },
+    {
+      "doc_id": "经营管理制度汇编",
+      "chunk_id": "经营管理制度汇编#p1",
+      "title": "差旅与费用制度要点",
+      "source": "经营管理制度汇编.md",
+      "page": null,
+      "score": 0.8519,
+      "rerank_score": 0.9037,
+      "content": "单次差旅费报销总额上限为 5000 元，超出部分需要部门负责人与财务负责人双签。\n住宿费按城市等级执行差异标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其他城市每晚不超过 350 元。\n伙食补助按自然日计算，每人每天 120 元。报销须在出差结束后 5 个工作日内提交。",
+      "highlight": [
+        "单次差旅费报销总额上限为 5000 元，超出部分需要部门负责人与财务负责人双签。住宿费按城市等级执行差异标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其他城市每晚不超过 350 元。"
+      ]
+    },
+    {
+      "doc_id": "差旅费管理制度",
+      "chunk_id": "差旅费管理制度#p2",
+      "title": "报销标准",
+      "source": "差旅费管理制度.md",
+      "page": null,
+      "score": 0.8483,
+      "rerank_score": 0.9014,
+      "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+      "highlight": [
+        "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。"
+      ]
+    },
+    {
+      "doc_id": "travel_policy",
+      "chunk_id": "travel_policy#p1#c5",
+      "title": "差旅费管理制度 / 常见问题",
+      "source": "travel_policy.pdf",
+      "page": 1,
+      "score": 0.7429,
+      "rerank_score": 0.7687,
+      "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+      "highlight": [
+        "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+      ]
+    },
+    {
+      "doc_id": "差旅费报销制度",
+      "chunk_id": "差旅费报销制度#p3",
+      "title": "第三章 报销流程",
+      "source": "差旅费报销制度.md",
+      "page": null,
+      "score": 0.705,
+      "rerank_score": 0.7441,
+      "content": "第六条 员工出差结束后 5 个工作日内，需提交以下材料：\n1. 差旅费报销单\n2. 交通票据原件\n3. 住宿发票原件\n4. 出差审批单\n第七条 单次报销金额不超过 5000 元的，由部门经理审批；超过 5000 元的，需报财务总监审批。\n第八条 报销款项将在审批通过后 7 个工作日内发放到员工工资卡。",
+      "highlight": [
+        "第六条 员工出差结束后 5 个工作日内，需提交以下材料：\n1. 差旅费报销单\n2. 交通票据原件\n3. 住宿发票原件\n4. 出差审批单\n第七条 单次报销金额不超过 5000 元的，由部门经理审批；超过 5000 元的，需报财务总监审批。"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": 1,
+      "doc_id": "travel_policy",
+      "title": "差旅费管理制度 / 报销标准",
+      "source": "travel_policy.pdf",
+      "page": 1,
+      "quote": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+    },
+    {
+      "id": 2,
+      "doc_id": "经营管理制度汇编",
+      "title": "差旅与费用制度要点",
+      "source": "经营管理制度汇编.md",
+      "page": null,
+      "quote": "单次差旅费报销总额上限为 5000 元，超出部分需要部门负责人与财务负责人双签。住宿费按城市等级执行差异标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其他城市每晚不超过 350 元。"
+    },
+    {
+      "id": 3,
+      "doc_id": "差旅费管理制度",
+      "title": "报销标准",
+      "source": "差旅费管理制度.md",
+      "page": null,
+      "quote": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。"
+    },
+    {
+      "id": 4,
+      "doc_id": "travel_policy",
+      "title": "差旅费管理制度 / 常见问题",
+      "source": "travel_policy.pdf",
+      "page": 1,
+      "quote": "问：出差期间产生的客户招待费能否计入差旅费？答：不能。"
+    },
+    {
+      "id": 5,
+      "doc_id": "差旅费报销制度",
+      "title": "第三章 报销流程",
+      "source": "差旅费报销制度.md",
+      "page": null,
+      "quote": "第六条 员工出差结束后 5 个工作日内，需提交以下材料：\n1. 差旅费报销单\n2. 交通票据原件\n3. 住宿发票原件\n4. 出差审批单\n第七条 单次报销金额不超过 5000 元的，由部门经理审批；超过 5000 元的，需报财务总监审批。"
+    }
+  ],
+  "retrieval": {
+    "query_rewritten": "差旅费报销上限是多少？",
+    "mode": "vector",
+    "top_k": 5,
+    "rerank_model": "rule-vector-keyword",
+    "took_ms": 43
+  },
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "差旅费报销上限是多少？",
+        "session_id": "llm-demo-2"
+      },
+      "output": "received",
+      "start": 1791635246.0739663,
+      "start_iso": "2026-10-10T20:27:26.073+08:00",
+      "end": 1791635246.0739777,
+      "end_iso": "2026-10-10T20:27:26.073+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "差旅费报销上限是多少？"
+      },
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "报销",
+            "差旅",
+            "上限"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "start": 1791635246.074047,
+      "start_iso": "2026-10-10T20:27:26.074+08:00",
+      "end": 1791635246.0741842,
+      "end_iso": "2026-10-10T20:27:26.074+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "差旅费报销上限是多少？"
+      },
+      "output": {
+        "matched_metric": null,
+        "matched_alias": null,
+        "time_range": null,
+        "metric_formula": null
+      },
+      "start": 1791635246.0742357,
+      "start_iso": "2026-10-10T20:27:26.074+08:00",
+      "end": 1791635246.0743635,
+      "end_iso": "2026-10-10T20:27:26.074+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "差旅费报销上限是多少？"
+      },
+      "output": {
+        "tokens": [
+          "差旅费",
+          "报销",
+          "上限"
+        ],
+        "has_jieba": true
+      },
+      "start": 1791635246.074408,
+      "start_iso": "2026-10-10T20:27:26.074+08:00",
+      "end": 1791635246.0746284,
+      "end_iso": "2026-10-10T20:27:26.074+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "差旅费报销上限是多少？",
+        "top_k": 5
+      },
+      "output": {
+        "method": "vector",
+        "recalled": 15,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "travel_policy.pdf",
+            "page": 1,
+            "score": 0.8532,
+            "preview": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市"
+          },
+          {
+            "source": "经营管理制度汇编.md",
+            "page": null,
+            "score": 0.8519,
+            "preview": "单次差旅费报销总额上限为 5000 元，超出部分需要部门负责人与财务负责人双签。\n住宿费按城市等级执行差异标准：一线城市"
+          },
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.8483,
+            "preview": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。\n住宿费按城市等"
+          }
+        ],
+        "top_scores": [
+          0.8532,
+          0.8519,
+          0.8483,
+          0.7991,
+          0.7642,
+          0.7546,
+          0.7511,
+          0.7429,
+          0.7274,
+          0.705,
+          0.6691,
+          0.669,
+          0.6201,
+          0.593,
+          0.5342
+        ]
+      },
+      "start": 1791635246.0746508,
+      "start_iso": "2026-10-10T20:27:26.074+08:00",
+      "end": 1791635246.1180987,
+      "end_iso": "2026-10-10T20:27:26.118+08:00",
+      "elapsed_ms": 43,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 15
+      },
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.9046,
+          0.9037,
+          0.9014,
+          0.7687,
+          0.7441
+        ]
+      },
+      "start": 1791635246.1182003,
+      "start_iso": "2026-10-10T20:27:26.118+08:00",
+      "end": 1791635246.1183698,
+      "end_iso": "2026-10-10T20:27:26.118+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "output": {
+        "answer": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。[1][2][3]",
+        "mode": "llm",
+        "model": "deepseek-flash",
+        "latency_ms": 1116
+      },
+      "start": 1791635246.118388,
+      "start_iso": "2026-10-10T20:27:26.118+08:00",
+      "end": 1791635247.2361836,
+      "end_iso": "2026-10-10T20:27:27.236+08:00",
+      "elapsed_ms": 1117,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "start": 1791635247.2363918,
+      "start_iso": "2026-10-10T20:27:27.236+08:00",
+      "end": 1791635247.236406,
+      "end_iso": "2026-10-10T20:27:27.236+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    }
+  ],
+  "confidence": 0.9,
+  "need_clarification": false,
+  "clarification_question": null,
+  "error": null,
+  "total_ms": 1162,
+  "trace_path": "D:\\00projects\\ecloud-agent\\data\\traces\\42f79bbd-644a-445d-b968-987a23f18c62.json",
+  "mock": false
+}
