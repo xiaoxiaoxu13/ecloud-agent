@@ -605,6 +605,25 @@ async def _generate_sql_by_llm(
     return _extract_sql(await _llm_text(messages)) or None
 
 
+def _needs_implicit_dimension(sql: str, linking: Dict[str, Any]) -> bool:
+    """LLM 生成的 SQL 是否缺少隐式维度拆分。
+
+    规则路径对"有 month 过滤但无分组维度"的问句约定按产品拆分
+    （见 _generate_sql_by_template 第 ④ 分支），LLM 路径需保持一致，
+    否则同一问题两条路径返回的行数不同。
+    """
+    if not sql:
+        return False
+    low = sql.lower()
+    if "group by" in low:
+        return False
+    if "month" not in low:
+        return False
+    if linking.get("dimension"):
+        return False
+    return True
+
+
 async def _repair_sql(sql: str, error: str, schema_brief: str) -> Optional[str]:
     """把执行报错喂回模型，让它改一版。"""
     messages = [
@@ -1034,6 +1053,8 @@ async def query(
         ) as s:
             if use_llm and schema_brief:
                 sql = await _generate_sql_by_llm(question, linking, schema_brief)
+                if _needs_implicit_dimension(sql, linking):
+                    sql = None   # 交给规则模板生成，保证与规则路径口径一致
             if not sql:
                 sql = _generate_sql_by_template(question, linking)
             s["output"] = {
