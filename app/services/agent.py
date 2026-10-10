@@ -18,6 +18,7 @@ import asyncio
 import json
 import re
 import time
+from functools import lru_cache
 from typing import Any, Dict, List, Tuple
 
 from app.core.config import settings
@@ -25,7 +26,7 @@ from app.core.logging_setup import get_logger
 from app.services.llm import LLMError, chat_ex
 from app.services.nl2sql import query as nl2sql_query
 from app.services.rag import query as rag_query
-from app.services.semantic import has_data_scope
+from app.services.semantic import has_data_scope, load as load_semantics
 from app.services.semantic_layer import resolve as resolve_semantics
 
 logger = get_logger(__name__)
@@ -70,6 +71,58 @@ _TIME_PATTERN = re.compile(
 )
 _TIME_HINTS = ("2024", "2025", "去年", "今年", "月", "季度", "年")
 
+# ---- [P1 补充] 指标词表改为「内置词 + 语义层动态登记」 ----
+# 背景（鲁棒性专项测试 #8）：只在 schema_description.json 里给「销售冠军」加一个口语别名
+# "老大"，NL2SQL 能解析、**路由却解析不了** —— 因为路由用的是下面这两份写死的列表。
+# 结果是"语义层认识、路由不认"，问题被当成文档问答丢给 RAG，回答"知识库里未找到"。
+# 语义层既然是唯一事实来源，路由就必须读它，否则每加一个别名都得回来改代码。
+@lru_cache(maxsize=1)
+def _metric_terms() -> Tuple[str, ...]:
+    """路由用的指标词表 = 内置 METRIC_TERMS + 语义层登记的指标名与别名。"""
+    terms: List[str] = list(METRIC_TERMS)
+    try:
+        for metric in load_semantics().get("metrics") or []:
+            for word in [metric.get("label"), *(metric.get("aliases") or [])]:
+                if word and len(str(word)) >= 2:
+                    terms.append(str(word))
+    except Exception as exc:  # 语义层读不到就退回内置词表，绝不影响主流程
+        logger.warning("读取语义层指标词失败，退回内置词表：%s", exc)
+
+    seen, ordered = set(), []
+    for term in terms:
+        if term not in seen:
+            seen.add(term)
+            ordered.append(term)
+    return tuple(ordered)
+
+
+@lru_cache(maxsize=1)
+def _self_contained_terms() -> Tuple[str, ...]:
+    """自带完整口径的指标词（不需要额外的时间/维度就能算）。
+
+    判据取自语义层本身，而不是再维护一份写死的 SELF_CONTAINED_METRICS：
+    公式是一整条 SELECT 语句、或带 default_where 的指标，就说明它自带口径
+    （例如「销售冠军」= `... WHERE status='已完成' ORDER BY SUM(amount) DESC LIMIT 1`）。
+    """
+    terms: List[str] = list(SELF_CONTAINED_METRICS)
+    try:
+        for metric in load_semantics().get("metrics") or []:
+            formula = str(metric.get("formula") or "").strip().upper()
+            if not (formula.startswith("SELECT") or metric.get("default_where")):
+                continue
+            for word in [metric.get("label"), *(metric.get("aliases") or [])]:
+                if word and len(str(word)) >= 1:
+                    terms.append(str(word))
+    except Exception as exc:
+        logger.warning("读取语义层自带口径指标失败：%s", exc)
+
+    seen, ordered = set(), []
+    for term in terms:
+        if term not in seen:
+            seen.add(term)
+            ordered.append(term)
+    return tuple(ordered)
+
 
 def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
     """识别用户意图，返回 (路由, 识别依据)。纯规则，可单测。"""
@@ -80,7 +133,7 @@ def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
     matched_rag = [k for k in RAG_KEYWORDS if k in q]
     matched_policy = [k for k in POLICY_TERMS if k in q]
     matched_clarify = [k for k in CLARIFY_KEYWORDS if k in q]
-    matched_metric = [k for k in METRIC_TERMS if k in q]
+    matched_metric = [k for k in _metric_terms() if k in q]
 
     # 时间表达：正则 + 宽松提示词取并集（保留"年/月"是为了不丢"全年/按月/月度"这类写法）
     has_time = bool(_TIME_PATTERN.search(q)) or any(t in q for t in _TIME_HINTS)
@@ -99,7 +152,7 @@ def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
         return "clarify", {"matched": matched_clarify, "rule": "缺少时间或指标维度"}
 
     # 3. 提了指标却没有范围 → 澄清（例如"销售额是多少"没有口径）
-    if matched_metric and not scope and not any(k in q for k in SELF_CONTAINED_METRICS):
+    if matched_metric and not scope and not any(k in q for k in _self_contained_terms()):
         return "clarify", {"matched": matched_metric, "rule": "有指标但缺时间/维度口径"}
 
     # 4. 混合问题
@@ -108,8 +161,13 @@ def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
                           "rule": "同时命中 SQL 与 RAG 关键词"}
 
     # 5. 纯 SQL
-    if strong_sql:
-        return "sql", {"matched": matched_sql, "rule": "命中 SQL 关键词"}
+    #    语义层动态登记出来的指标别名（如"老大"）**不在**内置 SQL_KEYWORDS 里，
+    #    但既然命中了指标，就说明是取数意图 —— 所以 matched_metric 也算强信号。
+    if strong_sql or matched_metric:
+        return "sql", {
+            "matched": matched_sql or matched_metric,
+            "rule": "命中 SQL 关键词" if strong_sql else "命中语义层登记的指标",
+        }
 
     # 6. 兜底走 RAG（文档问答）
     return "rag", {"matched": matched_rag, "rule": "命中 RAG 关键词或兜底"}

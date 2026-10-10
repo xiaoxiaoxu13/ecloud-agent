@@ -162,7 +162,8 @@
       "aliases": [
         "销冠",
         "业绩冠军",
-        "销售第一"
+        "销售第一",
+        "老大"
       ],
       "formula": "SELECT salesperson FROM sales WHERE status = '已完成' GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
       "table": "sales",

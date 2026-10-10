@@ -15,7 +15,8 @@ from typing import Any, Dict, List, Tuple
 
 from app.services import sql_engine
 
-_YEAR_PATTERN = re.compile(r"20\d{2}\s*年")
+# 年份放宽为任意四位 + 数字边界：避免"12345年"被截取成 2345 年（见鲁棒性测试报告）
+_YEAR_PATTERN = re.compile(r"(?<!\d)\d{4}(?!\d)\s*年")
 
 # 分组意图触发词：只有明确的"拆分"语气才做 GROUP BY
 GROUP_MARKERS: Tuple[str, ...] = ("按", "各", "分", "每", "排名", "排行", "对比", "top", "最高", "最低")

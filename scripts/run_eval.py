@@ -1,9 +1,12 @@
 """一键评测脚本（A 维护）—— 逐题打真实 HTTP 请求，输出控制台表格 + Markdown 报告。
 
 用法：
-    python scripts/run_eval.py                                  # 默认 http://localhost:8000
+    python scripts/run_eval.py                                  # 默认 http://127.0.0.1:8000
     python scripts/run_eval.py --api http://127.0.0.1:8001       # 指定后端地址
     python scripts/run_eval.py --api http://1.2.3.4:8000 --report data/eval/report.md
+
+注意：默认地址用 127.0.0.1 而不是 localhost —— Windows 上 localhost 会优先解析成 IPv6 ::1，
+而后端监听的是 IPv4 0.0.0.0，每次请求都要先等 IPv6 连接失败再回退，实测每请求白白多花约 2 秒。
 
 统计指标（按需求约定）：
     路由命中率   route 与 expected_route 一致
@@ -35,7 +38,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVAL = ROOT / "data" / "eval" / "questions.jsonl"
 DEFAULT_REPORT = ROOT / "data" / "eval" / "report.md"
-DEFAULT_API = "http://localhost:8000"
+DEFAULT_API = "http://127.0.0.1:8000"
 
 
 # --------------------------------------------------------------------- 工具

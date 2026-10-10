@@ -150,7 +150,9 @@ def create_semantic_layer():
             },
             {
                 "metric": "销售冠军",
-                "aliases": ["销冠", "业绩冠军", "销售第一"],
+                # "老大" 是鲁棒性专项测试补上的口语别名（见 data/eval/robustness_report.md #8）：
+                # 口语里"咱们的老大是谁"就是问销冠，语义层不登记就永远识别不出来。
+                "aliases": ["销冠", "业绩冠军", "销售第一", "老大"],
                 # 口径说明（重要）：业绩排名只统计「已完成」订单。
                 # 若不加 status 过滤，2024-04 两笔「进行中」订单会把李娜顶到第一（368 万 > 张伟 352 万），
                 # 与业务口径"冠军=已成交业绩最高者"不符，也与评测集期望（张伟）冲突。
@@ -309,6 +311,26 @@ def create_eval_set():
     ]
     
     eval_path = EVAL_DIR / "questions.jsonl"
+
+    # ---- 护栏：文件已存在且非空 → 跳过生成，绝不覆盖 ----
+    # 为什么必须有这道护栏：下面这份内置 questions 是 **15 题的旧基线**，
+    # 而 data/eval/questions.jsonl 后来已被扩充到 30 题（多了 origin_id / source / difficulty
+    # 字段和 5 道难题）。原来这里是无条件 open(..., "w")，只要跑一次 init_data.py
+    # 就会把人工维护的评测集**直接砍回 15 题**且没有任何提示 —— 静默丢数据。
+    # 现在改为：已存在非空就跳过并告警，要重建必须人工先删除/改名。
+    if eval_path.exists() and eval_path.stat().st_size > 0:
+        count = 0
+        try:
+            count = sum(
+                1 for line in eval_path.read_text(encoding="utf-8").splitlines() if line.strip()
+            )
+        except (OSError, UnicodeDecodeError):
+            count = 0
+        print(f"[跳过] 评测集已存在{'（' + str(count) + ' 条）' if count else ''}，未覆盖：{eval_path}")
+        print("       内置模板仅 15 题，覆盖会丢失已扩充的题目；"
+              "如需按模板重建，请先手动删除或改名该文件。")
+        return
+
     with open(eval_path, "w", encoding="utf-8") as f:
         for q in questions:
             f.write(json.dumps(q, ensure_ascii=False) + "\n")

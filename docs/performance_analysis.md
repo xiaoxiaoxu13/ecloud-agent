@@ -13,7 +13,7 @@
 | 数据来源 | 合成 `sales` 表（字段与线上一致：month / product_name / region / salesperson / amount / quantity / status），规模 100 / 1,000 / 10,000 / 100,000 / 500,000 行 |
 | SQL 来源 | **系统真实生成的 SQL 形态**（取自 `data/eval/questions.jsonl` 的 10 道问数题），非人造对照语句 |
 | 计时方式 | `time.perf_counter()`，每条 SQL 重复 5 次（50 万行档位 3 次）取**中位数**，规避冷启动与调度抖动 |
-| 一键复现 | `.venv\Scripts\python.exe scripts\bench_perf.py`（Windows 中文控制台建议先 `$env:PYTHONIOENCODING="utf-8"`） |
+| 一键复现 | `.venv\Scripts\python.exe scripts\bench_perf.py`（Windows 中文控制台建议先 `$env:PYTHONIOENCODING="utf-8"`） 本脚本会临时合成 1 万 / 10 万 / 50 万行的 sales 表，跑完四组测量后自动清理临时库，不会污染 data/db/demo.sqlite。一条命令复现全文所有数字：.venv/Scripts/python.exe scripts/bench_perf.py|
 | 波动说明 | 本机重复运行，中位数波动约 **±10%**；10 万行档位受内存/页缓存影响，波动可达 **±25%**。下文表格为**同一次完整运行**的输出，互相可比。 |
 | 端到端来源 | 小规模为真实 30 题评测（`data/eval/report.md`）实测；更大规模为实测分量相加的**推算**（推算方式在第三节注明） |
 

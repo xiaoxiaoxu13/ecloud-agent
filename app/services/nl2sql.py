@@ -109,11 +109,18 @@ _CHAMPION_WORDS = ("冠军", "销冠", "业绩冠军", "销售第一")
 _TOP_N_PATTERN = re.compile(r"(?:前|top)\s*([0-9一二三四五]+)\s*(?:名|位|个)?", re.I)
 _TOP_N_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
-_MONTH_PATTERN = re.compile(r"(20\d{2})\s*年\s*(\d{1,2})\s*月")
-_YEAR_PATTERN = re.compile(r"(20\d{2})\s*年")
-# 季度：2024年第一季度 / 2024Q1 / 2024 年 2 季度
+# 时间正则在 [P0] 修复中把写死的 `20\d{2}` 放宽为 `\d{4}`：
+# 原来只认 20xx 年，导致"1999年/1998年"这类**非 20xx 年份的时间条件被静默丢弃**，
+# SQL 退化成不带时间过滤的全量聚合 —— 会对用户给出错误的总数（且置信度仍是 0.85）。
+# 见 docs 里的鲁棒性专项测试报告 #13 / #16。
+# 再加数字边界 `(?<!\d)…(?!\d)`：放宽成 `\d{4}` 后，"12345年""订单号98765年" 这类
+# 长数字会被截取后四位当成年份（实测 year=2345 / 8765），边界保护把这种误匹配挡掉。
+_MONTH_PATTERN = re.compile(r"(?<!\d)(\d{4})(?!\d)\s*年\s*(\d{1,2})\s*月")
+_YEAR_PATTERN = re.compile(r"(?<!\d)(\d{4})(?!\d)\s*年")
+# 季度：2024年第一季度 / 2024Q1 / 2024 年 2 季度（年份放宽为任意四位 + 数字边界）
 _QUARTER_PATTERN = re.compile(
-    r"(20\d{2})\s*年?\s*(?:第\s*)?([一二三四1234])\s*季度|(20\d{2})?\s*[Qq]([1-4])"
+    r"(?<!\d)(\d{4})(?!\d)\s*年?\s*(?:第\s*)?([一二三四1234])\s*季度"
+    r"|(?<!\d)(\d{4})(?!\d)\s*[Qq]([1-4])"
 )
 _QUARTER_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
 _MOM_WORDS = ("环比",)
@@ -223,7 +230,16 @@ def _match_metric(question: str) -> Optional[Dict[str, Any]]:
                 best, best_len = {**metric, "label": metric["name"], "kind": "agg"}, len(str(word))
 
     if best:
-        if any(w in question for w in _CHAMPION_WORDS) or best["name"] in _CHAMPION_WORDS:
+        # 「专门 SQL 形态」的指标：语义层里它的 formula 本身就是**一整条 SELECT 语句**
+        # （如销售冠军：`SELECT salesperson ... WHERE status='已完成' ... LIMIT 1`）。
+        # 判据取自语义层，而不是只认写死的 _CHAMPION_WORDS ——
+        # 否则在语义层加一个口语别名（"老大"）之后，指标能被匹配到，
+        # 却因为词表里没有它而被判成 unsupported，整条链路退化成澄清反问。
+        formula_upper = str(best.get("formula") or "").strip().upper()
+        is_statement_metric = formula_upper.startswith("SELECT")
+        if (is_statement_metric
+                or any(w in question for w in _CHAMPION_WORDS)
+                or best["name"] in _CHAMPION_WORDS):
             best["kind"] = "champion"
             best["expr"] = "COUNT(*)"       # 占位，冠军走专门的 SQL 形态
         elif not _metric_expr(best.get("formula") or ""):
