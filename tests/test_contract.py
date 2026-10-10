@@ -27,7 +27,7 @@ def _run(coro):
 
 def test_nl2sql_returns_contract_fields():
     trace = Trace()
-    out = _run(nl2sql.query("2024年1月销售额是多少", trace))
+    out = _run(nl2sql.query("查询2024年1月的销售额", trace))
     assert isinstance(out, dict)
     missing = SQL_REQUIRED_KEYS - set(out)
     assert not missing, f"nl2sql 返回值缺少契约字段: {missing}"
@@ -49,7 +49,7 @@ def test_rag_returns_contract_fields():
 
 def test_both_modules_never_raise():
     """契约硬性要求：不许把异常抛给 Agent。"""
-    for question in ["", "???", "a" * 500, "🤖🤖🤖", "'; DROP TABLE sales_orders; --"]:
+    for question in ["", "???", "a" * 500, "🤖🤖🤖", "'; DROP TABLE sales; --"]:
         for module in (nl2sql, rag):
             out = _run(module.query(question, Trace()))
             assert isinstance(out, dict)
@@ -59,8 +59,8 @@ def test_both_modules_never_raise():
 def test_sql_engine_rejects_writes():
     from app.services import sql_engine
 
-    for bad in ["DROP TABLE sales_orders", "DELETE FROM sales_orders",
-                "UPDATE sales_orders SET amount=0", "PRAGMA table_info(x)"]:
+    for bad in ["DROP TABLE sales", "DELETE FROM sales",
+                "UPDATE sales SET amount=0", "PRAGMA table_info(x)"]:
         result = sql_engine.execute(bad)
         assert result["error"], f"写操作应当被拒绝: {bad}"
         assert result["rows"] == []
@@ -69,11 +69,27 @@ def test_sql_engine_rejects_writes():
 def test_sql_engine_accepts_select_and_caps_rows():
     from app.services import sql_engine
 
-    result = sql_engine.execute("SELECT * FROM sales_orders", max_rows=5)
+    result = sql_engine.execute("SELECT * FROM sales", max_rows=3)
     assert result["error"] is None
-    assert result["row_count"] == 5
+    assert result["row_count"] == 3
     assert result["truncated"] is True
     assert result["columns"]
+
+
+def test_nl2sql_is_driven_by_semantic_layer():
+    """NL2SQL 的指标口径必须来自语义层，而不是硬编码在代码里。"""
+    from app.services.semantic import load
+
+    semantic = load()
+    labels = [m["label"] for m in semantic["metrics"]]
+    assert "销售额" in labels and "销售冠军" in labels, f"语义层缺少业务指标: {labels}"
+
+    out = _run(nl2sql.query("销售冠军是谁", Trace()))
+    champion_metric = next(m for m in semantic["metrics"] if m["label"] == "销售冠军")
+    for clause in champion_metric["default_where"]:
+        assert clause in (out["sql"] or ""), \
+            f"销售冠军的 SQL 必须带上语义层口径 {clause}"
+    assert "sales" in (out["sql"] or ""), "SQL 必须查语义层里登记的表"
 
 
 def test_sql_result_accepts_both_shapes():
@@ -112,8 +128,8 @@ def test_dirty_doc_does_not_break_whole_response():
 
 def test_ask_response_accepts_module_payloads():
     """把两个模块的真实返回直接塞进响应模型，确保契约闭环。"""
-    sql_out = _run(nl2sql.query("2024年1月销售额是多少", Trace()))
-    rag_out = _run(rag.query("差旅费报销上限是多少", Trace()))
+    sql_out = _run(nl2sql.query("查询2024年1月的销售额", Trace()))
+    rag_out = _run(rag.query("差旅费报销上限是多少？", Trace()))
     resp = AskResponse(
         trace_id="t-1",
         answer=sql_out["answer"],
@@ -125,5 +141,6 @@ def test_ask_response_accepts_module_payloads():
         citations=rag_out["citations"],
         retrieval=rag_out["retrieval"],
     )
-    assert resp.sql_result and resp.sql_result.row_count == 1
+    # 2024-01 按产品拆开 → 2 行
+    assert resp.sql_result and resp.sql_result.row_count == 2
     assert resp.retrieved_docs and resp.citations

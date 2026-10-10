@@ -1,10 +1,23 @@
-"""一键评测（A 的高分项：把"效果"量化成一张表）。
+"""一键评测脚本（A 维护）—— 逐题打真实 HTTP 请求，输出控制台表格 + Markdown 报告。
 
-    python scripts/run_eval.py --base http://127.0.0.1:8000
+用法：
+    python scripts/run_eval.py                                  # 默认 http://127.0.0.1:8000
+    python scripts/run_eval.py --api http://127.0.0.1:8001       # 指定后端地址
+    python scripts/run_eval.py --api http://1.2.3.4:8000 --report data/eval/report.md
 
-输出：每题的路由是否正确、必含关键词是否命中、耗时、trace 文件；
-最后给总表（路由准确率 / 关键词命中率 / 平均耗时 / 分类型统计 / optional 项单列）。
-结果同时写入 data/eval/last_report.json，答辩时可直接引用。
+注意：默认地址用 127.0.0.1 而不是 localhost —— Windows 上 localhost 会优先解析成 IPv6 ::1，
+而后端监听的是 IPv4 0.0.0.0，每次请求都要先等 IPv6 连接失败再回退，实测每请求白白多花约 2 秒。
+
+统计指标（按需求约定）：
+    路由命中率   route 与 expected_route 一致
+    RAG 召回命中  expected_route=rag 且 retrieved_docs 非空
+    SQL 生成命中  expected_route=sql 且 sql 字段非空
+    澄清命中      expected_route=clarify 且 need_clarification 为 True
+    平均耗时      total_ms 的平均值
+另外附带一个"答案关键词命中"（读 expected_answer_contains / must_include）——
+只统计路由会漏掉"路由对但答错"这种情况，这一列是可选的附加项。
+
+退出码：0 = 全部命中且无请求失败；2 = 存在未命中或失败（便于 CI/脚本判断）。
 """
 
 from __future__ import annotations
@@ -14,137 +27,337 @@ import json
 import statistics
 import sys
 import time
+import unicodedata
+from datetime import datetime
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
-
+import sys
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVAL = ROOT / "data" / "eval" / "questions.jsonl"
+DEFAULT_REPORT = ROOT / "data" / "eval" / "report.md"
+DEFAULT_API = "http://127.0.0.1:8000"
 
 
-def load_cases(path: Path) -> list[dict]:
-    cases = []
+# --------------------------------------------------------------------- 工具
+def display_width(text: str) -> int:
+    """按终端显示宽度算长度（中文/全角算 2），否则表格对不齐。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in str(text))
+
+
+def pad(text: str, width: int) -> str:
+    """左侧对齐 + 右侧补空格到指定显示宽度（超长则截断）。"""
+    text = str(text)
+    while display_width(text) > width:
+        text = text[:-1]
+    return text + " " * max(0, width - display_width(text))
+
+
+def truncate(text: str, width: int) -> str:
+    """按显示宽度截断，超出加 '…'。"""
+    text = str(text)
+    if display_width(text) <= width:
+        return text
+    out = ""
+    for ch in text:
+        if display_width(out + ch) > width - 1:
+            break
+        out += ch
+    return out + "…"
+
+
+def md_cell(text: Any) -> str:
+    """Markdown 表格单元格转义（竖线、换行）。"""
+    return str(text if text is not None else "").replace("|", "\\|").replace("\n", " ")
+
+
+def norm_numbers(text: Any) -> str:
+    """去掉千分位逗号与空白，避免 '1,250,000' 匹配不上 '1250000'。"""
+    return str(text or "").replace(",", "").replace(" ", "").replace("\u3000", "")
+
+
+# --------------------------------------------------------------------- 评测集
+def load_questions(path: Path) -> List[Dict[str, Any]]:
+    if not path.exists():
+        print(f"[错误] 评测集不存在：{path}")
+        sys.exit(1)
+    questions: List[Dict[str, Any]] = []
     for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         try:
-            cases.append(json.loads(line))
-        except json.JSONDecodeError as e:
-            print(f"[警告] 第 {lineno} 行 JSON 解析失败，已跳过: {e}")
-    return cases
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            print(f"[警告] 第 {lineno} 行不是合法 JSON，已跳过：{exc}")
+            continue
+        if not item.get("question"):
+            print(f"[警告] 第 {lineno} 行缺少 question 字段，已跳过")
+            continue
+        item.setdefault("id", len(questions) + 1)
+        questions.append(item)
+    return questions
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://127.0.0.1:8000")
-    ap.add_argument("--eval", default=str(DEFAULT_EVAL))
-    ap.add_argument("--timeout", type=float, default=120)
-    ap.add_argument("--json-out", default=str(ROOT / "data" / "eval" / "last_report.json"))
-    args = ap.parse_args()
+# --------------------------------------------------------------------- 单题请求
+def ask_once(api: str, question: str, session_id: str, timeout: float) -> Tuple[Optional[dict], Optional[str], int]:
+    """返回 (响应体, 错误信息, 端到端耗时 ms)。"""
+    started = time.time()
+    try:
+        resp = requests.post(
+            f"{api.rstrip('/')}/api/ask",
+            json={"question": question, "session_id": session_id},
+            timeout=timeout,
+        )
+        latency = int((time.time() - started) * 1000)
+        if resp.status_code >= 400:
+            detail = resp.text[:200]
+            try:
+                detail = json.dumps(resp.json(), ensure_ascii=False)[:200]
+            except Exception:
+                pass
+            return None, f"HTTP {resp.status_code}: {detail}", latency
+        return resp.json(), None, latency
+    except Exception as exc:
+        latency = int((time.time() - started) * 1000)
+        return None, f"{type(exc).__name__}: {exc}", latency
 
-    cases = load_cases(Path(args.eval))
-    if not cases:
-        print("评测集为空")
-        return 1
 
-    rows = []
-    for case in cases:
-        started = time.time()
-        record = {
-            "id": case["id"],
-            "category": case.get("category", "?"),
-            "question": case["question"],
-            "expect_route": case.get("expect_route"),
-            "optional": bool(case.get("optional")),
+def evaluate(items: List[Dict[str, Any]], api: str, timeout: float) -> List[Dict[str, Any]]:
+    results: List[Dict[str, Any]] = []
+    for item in items:
+        question = str(item["question"])
+        expected = item.get("expected_route")
+        data, error, latency = ask_once(api, question, f"eval-{item['id']}", timeout)
+
+        record: Dict[str, Any] = {
+            "id": item.get("id"),
+            "question": question,
+            "expected_route": expected,
+            "error": error,
+            "latency_ms": latency,
+            "route": None,
+            "hit": False,
+            "evidence": "—",
+            "answer": "",
+            "has_sql": False,          # expected_route=sql 时的判定依据
+            "has_docs": False,         # expected_route=rag 时的判定依据
+            "clarify_flag": False,     # expected_route=clarify 时的判定依据
+            "content_hit": None,       # None = 该题没有配置关键词期望
+            "content_missing": [],
         }
-        try:
-            resp = requests.post(
-                f"{args.base.rstrip('/')}/api/ask",
-                json={"question": case["question"], "session_id": f"eval-{case['id']}"},
-                timeout=args.timeout,
-            )
-            resp.raise_for_status()
-            data = resp.json()
+        if data is not None:
+            route = data.get("route", "unknown")
+            docs = data.get("retrieved_docs") or []
+            row_count = ((data.get("sql_result") or {}) or {}).get("row_count")
             answer = data.get("answer") or ""
             record.update({
-                "http_status": resp.status_code,
-                "route": data.get("route"),
-                # expect_route 为 null 表示该题只记录现状、不参与路由评分（如多模态占位题）
-                "route_ok": True if case.get("expect_route") is None
-                            else data.get("route") == case.get("expect_route"),
-                "need_clarification": data.get("need_clarification"),
-                "answered_clarify": bool(data.get("clarification_question")),
-                "row_count": (data.get("sql_result") or {}).get("row_count"),
-                "docs": len(data.get("retrieved_docs") or []),
-                "error": data.get("error"),
-                "trace_id": data.get("trace_id"),
+                "route": route,
+                "answer": answer,
+                "total_ms": data.get("total_ms"),
+                "has_sql": bool(data.get("sql")),
+                "has_docs": bool(docs),
+                "clarify_flag": data.get("need_clarification") is True,
+                # 命中判定：期望为空(null)的题不参与路由评分
+                "hit": True if expected is None else route == expected,
+                "evidence": (
+                    f"rows={row_count}" if expected == "sql"
+                    else f"docs={len(docs)}" if expected == "rag"
+                    else "need_clarification" if expected == "clarify"
+                    else f"docs={len(docs)}"
+                ),
             })
-            missing = [k for k in case.get("must_include", []) if k not in answer]
-            record["must_include_missing"] = missing
-            record["keyword_ok"] = not missing
-            record["answer_preview"] = answer[:120]
-            if case.get("expect_no_data"):
-                # 无数据场景：正确答案应说明查不到，而不是编数字
-                record["no_data_ok"] = any(
-                    k in answer for k in ("没有", "无数据", "未找到", "没有符合条件", "0")
-                )
-        except Exception as e:
-            record.update({"route": None, "route_ok": False, "keyword_ok": False,
-                           "fatal": f"{type(e).__name__}: {e}"})
-        record["latency_ms"] = int((time.time() - started) * 1000)
-        rows.append(record)
-        flag = "PASS" if record.get("route_ok") and record.get("keyword_ok") else "FAIL"
-        if record.get("optional"):
-            flag = flag + "(optional)"
-        print(f"[{flag:>15}] {record['id']:<4} {record['category']:<10} "
-              f"route={str(record.get('route')):<8} {record['latency_ms']:>6}ms  {case['question'][:34]}")
+            expect_kw = item.get("expected_answer_contains") or item.get("must_include") or []
+            if expect_kw:
+                answer_norm = norm_numbers(answer)
+                missing = [k for k in expect_kw if norm_numbers(k) not in answer_norm]
+                record["content_hit"] = not missing
+                record["content_missing"] = missing
+        results.append(record)
+    return results
 
-    scored = [r for r in rows if not r["optional"]]
-    route_ok = sum(1 for r in scored if r.get("route_ok"))
-    kw_ok = sum(1 for r in scored if r.get("keyword_ok"))
-    latencies = [r["latency_ms"] for r in rows]
 
-    by_cat: dict[str, list] = {}
-    for r in scored:
-        by_cat.setdefault(r["category"], []).append(r)
+# --------------------------------------------------------------------- 汇总
+def summarize(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+    total = len(results)
+    scored = [r for r in results if r["expected_route"] is not None]
+    route_hit = sum(1 for r in scored if r["hit"])
 
-    print("\n" + "=" * 78)
-    print(f"总题数 {len(rows)}（计入评分 {len(scored)}，optional {len(rows) - len(scored)}）")
-    print(f"路由准确率   : {route_ok}/{len(scored)} = {route_ok / max(1, len(scored)):.1%}")
-    print(f"关键词命中率 : {kw_ok}/{len(scored)} = {kw_ok / max(1, len(scored)):.1%}")
-    print(f"平均耗时     : {statistics.mean(latencies):.0f} ms  "
-          f"(P50 {statistics.median(latencies):.0f} ms / max {max(latencies)} ms)")
-    print("-" * 78)
-    for cat, items in sorted(by_cat.items()):
-        ok = sum(1 for r in items if r.get("route_ok") and r.get("keyword_ok"))
-        print(f"  {cat:<12} {ok}/{len(items)} 通过")
-    bad = [r for r in scored if not (r.get("route_ok") and r.get("keyword_ok"))]
-    if bad:
-        print("-" * 78)
-        print("未通过明细：")
-        for r in bad:
-            print(f"  {r['id']}: route={r.get('route')} (期望 {r['expect_route']}) "
-                  f"missing={r.get('must_include_missing')} err={r.get('error') or r.get('fatal')}")
-            print(f"       回答: {r.get('answer_preview', '')[:100]}")
-    print("=" * 78)
+    def bucket(kind: str, ok):
+        items = [r for r in results if r["expected_route"] == kind]
+        return sum(1 for r in items if ok(r)), len(items)
 
-    out = Path(args.json_out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({
-        "summary": {
-            "total": len(rows),
-            "scored": len(scored),
-            "route_accuracy": round(route_ok / max(1, len(scored)), 4),
-            "keyword_accuracy": round(kw_ok / max(1, len(scored)), 4),
-            "avg_latency_ms": round(statistics.mean(latencies)),
-            "by_category": {c: {"pass": sum(1 for r in v if r.get("route_ok") and r.get("keyword_ok")),
-                                "total": len(v)} for c, v in by_cat.items()},
-        },
-        "details": rows,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"报告已写入 {out}")
-    return 0 if route_ok == len(scored) else 2
+    rag_hit, rag_total = bucket("rag", lambda r: r["has_docs"])
+    sql_hit, sql_total = bucket("sql", lambda r: r["has_sql"])
+    clarify_hit, clarify_total = bucket("clarify", lambda r: r["clarify_flag"])
+
+    latencies = [r["total_ms"] for r in results if isinstance(r.get("total_ms"), (int, float))]
+    if not latencies:  # 后端没返回 total_ms 时退化为端到端耗时
+        latencies = [r["latency_ms"] for r in results if not r["error"]]
+
+    content_items = [r for r in results if r["content_hit"] is not None]
+    failures = [r for r in results if r["error"]]
+    return {
+        "total": total,
+        "scored": len(scored),
+        "route_hit": route_hit,
+        "route_rate": route_hit / len(scored) if scored else 0.0,
+        "rag_hit": rag_hit, "rag_total": rag_total,
+        "sql_hit": sql_hit, "sql_total": sql_total,
+        "clarify_hit": clarify_hit, "clarify_total": clarify_total,
+        "avg_ms": round(statistics.mean(latencies)) if latencies else 0,
+        "median_ms": round(statistics.median(latencies)) if latencies else 0,
+        "max_ms": max(latencies) if latencies else 0,
+        "content_hit": sum(1 for r in content_items if r["content_hit"]),
+        "content_total": len(content_items),
+        "request_failures": len(failures),
+        "misses": [r for r in scored if not r["hit"]],
+    }
+
+
+# --------------------------------------------------------------------- 输出
+def print_line(result: Dict[str, Any]) -> None:
+    mark = "❌" if (result["error"] or not result["hit"]) else "✅"
+    expected = result["expected_route"] or "(不评分)"
+    print(
+        f"[{str(result['id']):>3}] {pad(truncate(result['question'], 34), 36)}"
+        f"实际={pad(str(result['route'] or '请求失败'), 10)}"
+        f"期望={pad(str(expected), 10)}{mark}"
+        + (f"  ← {truncate(result['error'], 40)}" if result["error"] else "")
+    )
+
+
+def render_markdown(summary: Dict[str, Any], results: List[Dict[str, Any]],
+                    api: str, eval_path: Path, elapsed: float) -> str:
+    lines: List[str] = []
+    lines.append("# 评测报告\n")
+    lines.append(f"- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"- 后端地址：`{api}`")
+    lines.append(f"- 评测集：`{eval_path}`（{summary['total']} 题）")
+    lines.append(f"- 本次耗时：{elapsed:.1f} 秒")
+    lines.append(f"- 结论：**路由命中 {summary['route_hit']}/{summary['scored']} = "
+                 f"{summary['route_rate']:.1%}**"
+                 + ("" if summary["route_rate"] == 1 and not summary["request_failures"]
+                    else "　⚠️ 存在未命中或请求失败"))
+    lines.append("")
+
+    lines.append("## 一、汇总统计\n")
+    lines.append("| 指标 | 结果 |")
+    lines.append("|---|---|")
+    lines.append(f"| 路由命中率 | {summary['route_hit']}/{summary['scored']} = {summary['route_rate']:.1%} |")
+    lines.append(f"| RAG 召回命中 | {summary['rag_hit']}/{summary['rag_total']} |")
+    lines.append(f"| SQL 生成命中 | {summary['sql_hit']}/{summary['sql_total']} |")
+    lines.append(f"| 澄清命中 | {summary['clarify_hit']}/{summary['clarify_total']} |")
+    lines.append(f"| 平均耗时 | {summary['avg_ms']} ms（中位数 {summary['median_ms']} ms，最长 {summary['max_ms']} ms） |")
+    if summary["content_total"]:
+        lines.append(f"| 答案关键词命中（附加） | {summary['content_hit']}/{summary['content_total']} "
+                     f"= {summary['content_hit'] / summary['content_total']:.1%} |")
+    if summary["request_failures"]:
+        lines.append(f"| 请求失败 | {summary['request_failures']} 题 |")
+    lines.append("")
+
+    if summary["misses"]:
+        lines.append("## 二、未命中明细\n")
+        lines.append("| # | 问题 | 实际路由 | 期望路由 | 说明 |")
+        lines.append("|---|---|---|---|---|")
+        for r in summary["misses"]:
+            note = r["error"] or (f"缺关键词：{'、'.join(r['content_missing'])}"
+                                  if r["content_missing"] else "路由不一致")
+            lines.append(f"| {r['id']} | {md_cell(truncate(r['question'], 40))} | "
+                         f"{md_cell(r['route'])} | {md_cell(r['expected_route'])} | {md_cell(note)} |")
+        lines.append("")
+
+    lines.append(f"## {'三' if summary['misses'] else '二'}、逐题详情\n")
+    lines.append("| # | 问题 | 实际路由 | 期望路由 | 结果 | 证据 | 关键词 | 耗时(ms) |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+    for r in results:
+        mark = "❌" if (r["error"] or not r["hit"]) else "✅"
+        keyword = "—" if r["content_hit"] is None else ("✅" if r["content_hit"] else "❌")
+        latency = r.get("total_ms") if isinstance(r.get("total_ms"), (int, float)) else r["latency_ms"]
+        lines.append(
+            f"| {r['id']} | {md_cell(truncate(r['question'], 40))} | {md_cell(r['route'] or '请求失败')} | "
+            f"{md_cell(r['expected_route'] or '—')} | {mark} | {md_cell(r['evidence'])} | {keyword} | {latency} |"
+        )
+    lines.append("")
+
+    lines.append("## 附：指标口径\n")
+    lines.append("- 路由命中：`route` 与 `expected_route` 一致（`expected_route` 为空的题不参与评分）。")
+    lines.append("- RAG 召回命中：`expected_route=rag` 且 `retrieved_docs` 非空。")
+    lines.append("- SQL 生成命中：`expected_route=sql` 且 `sql` 字段非空。")
+    lines.append("- 澄清命中：`expected_route=clarify` 且 `need_clarification=True`。")
+    lines.append("- 平均耗时：后端返回的 `total_ms` 平均值（缺失时退化为端到端耗时）。")
+    lines.append("- 答案关键词命中：`expected_answer_contains` / `must_include` 里的词是否都出现在答案中"
+                 "（比对时忽略千分位逗号）。只统计路由会漏掉「路由对但答错」的情况，故一并给出。\n")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------- main
+def main() -> int:
+    parser = argparse.ArgumentParser(description="问数/问答智能体一键评测")
+    parser.add_argument("--api", default=DEFAULT_API,
+                        help=f"后端地址（默认 {DEFAULT_API}）")
+    parser.add_argument("--eval", default=str(DEFAULT_EVAL), help="评测集路径（JSONL）")
+    parser.add_argument("--report", default=str(DEFAULT_REPORT), help="Markdown 报告输出路径")
+    parser.add_argument("--timeout", type=float, default=120, help="单题请求超时秒数（默认 120）")
+    parser.add_argument("--quiet", action="store_true", help="只输出汇总，不逐题打印")
+    args = parser.parse_args()
+
+    eval_path = Path(args.eval)
+    items = load_questions(eval_path)
+    if not items:
+        print(f"[错误] 评测集为空：{eval_path}")
+        return 1
+
+    print("=" * 88)
+    print(f"评测开始：{len(items)} 题　后端 {args.api}　评测集 {eval_path.name}")
+    print("=" * 88)
+
+    started = time.time()
+    results = evaluate(items, args.api, args.timeout)
+    elapsed = time.time() - started
+
+    if not args.quiet:
+        for r in results:
+            print_line(r)
+        print("-" * 88)
+
+    summary = summarize(results)
+    print(f"总题数：{summary['total']}")
+    print(f"路由命中率：{summary['route_hit']}/{summary['scored']} = {summary['route_rate']:.1%}")
+    print(f"RAG 召回命中：{summary['rag_hit']}/{summary['rag_total']}")
+    print(f"SQL 生成命中：{summary['sql_hit']}/{summary['sql_total']}")
+    print(f"澄清命中：{summary['clarify_hit']}/{summary['clarify_total']}")
+    print(f"平均耗时：{summary['avg_ms']} ms（中位数 {summary['median_ms']} ms，最长 {summary['max_ms']} ms）")
+    if summary["content_total"]:
+        print(f"答案关键词命中（附加）：{summary['content_hit']}/{summary['content_total']}")
+    if summary["request_failures"]:
+        print(f"请求失败：{summary['request_failures']} 题")
+    if summary["misses"]:
+        print("\n未命中明细：")
+        for r in summary["misses"]:
+            print(f"  #{r['id']} {truncate(r['question'], 30)}："
+                  f"实际={r['route']} 期望={r['expected_route']}"
+                  + (f"　缺关键词 {r['content_missing']}" if r["content_missing"] else ""))
+
+    report_path = Path(args.report)
+    # 保护：全部请求都失败（多半是 --api 写错或后端没起）时不要覆盖上一份好报告
+    if summary["total"] and summary["request_failures"] == summary["total"]:
+        report_path = report_path.with_suffix(".failed.md")
+        print(f"\n[警告] {summary['total']} 题全部请求失败 —— 请检查后端地址（{args.api}）。"
+              f"为避免覆盖上一份报告，本次结果写入：{report_path}")
+    try:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            render_markdown(summary, results, args.api, eval_path, elapsed), encoding="utf-8"
+        )
+        print(f"\nMarkdown 报告已写入：{report_path}")
+    except OSError as exc:
+        print(f"\n[警告] 报告写入失败：{exc}")
+
+    all_ok = summary["route_hit"] == summary["scored"] and not summary["request_failures"]
+    return 0 if all_ok else 2
 
 
 if __name__ == "__main__":

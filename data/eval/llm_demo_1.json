@@ -1,0 +1,217 @@
+{
+  "trace_id": "a5661b19-900c-459f-af18-4f28301ac3d4",
+  "session_id": "llm-demo-1",
+  "answer": "2024年1月销售额为 2,230,000 元。",
+  "route": "sql",
+  "sql": "SELECT SUM(amount) AS 销售额 FROM sales WHERE month = '2024-01'",
+  "sql_result": {
+    "columns": [
+      "销售额"
+    ],
+    "rows": [
+      [
+        2230000.0
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "execution_ms": 0,
+    "error": null
+  },
+  "schema_used": [
+    {
+      "table": "sales",
+      "columns": [
+        "amount",
+        "month"
+      ],
+      "reason": "销售额指标来自 sales 表的 SUM(amount)，时间条件按月份字段 month 过滤为 2024-01，无分组维度。"
+    }
+  ],
+  "rewritten_question": "指标=销售额；维度=无；筛选=month='2024-01'",
+  "retrieved_docs": null,
+  "citations": null,
+  "retrieval": null,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "查询2024年1月的销售额",
+        "session_id": "llm-demo-1"
+      },
+      "output": "received",
+      "start": 1791635239.8943207,
+      "start_iso": "2026-10-10T20:27:19.894+08:00",
+      "end": 1791635239.8943303,
+      "end_iso": "2026-10-10T20:27:19.894+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "查询2024年1月的销售额"
+      },
+      "output": {
+        "route": "sql",
+        "evidence": {
+          "matched": [
+            "销售额"
+          ],
+          "rule": "命中 SQL 关键词"
+        }
+      },
+      "start": 1791635239.8943467,
+      "start_iso": "2026-10-10T20:27:19.894+08:00",
+      "end": 1791635239.8943853,
+      "end_iso": "2026-10-10T20:27:19.894+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "查询2024年1月的销售额"
+      },
+      "output": {
+        "matched_metric": "销售额",
+        "matched_alias": "sales.amount",
+        "time_range": [
+          "2024-01-01",
+          "2024-01-31"
+        ],
+        "metric_formula": "SUM(sales.amount)"
+      },
+      "start": 1791635239.8943942,
+      "start_iso": "2026-10-10T20:27:19.894+08:00",
+      "end": 1791635239.8944643,
+      "end_iso": "2026-10-10T20:27:19.894+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 4,
+      "tool": "schema_linking",
+      "input": {
+        "question": "查询2024年1月的销售额",
+        "mode": "llm"
+      },
+      "output": {
+        "mode": "llm",
+        "table": "sales",
+        "metric": "销售额",
+        "dimension": null,
+        "filters": [
+          "month = '2024-01'"
+        ],
+        "reason": "销售额指标来自 sales 表的 SUM(amount)，时间条件按月份字段 month 过滤为 2024-01，无分组维度。"
+      },
+      "start": 1791635239.8949237,
+      "start_iso": "2026-10-10T20:27:19.894+08:00",
+      "end": 1791635243.13195,
+      "end_iso": "2026-10-10T20:27:23.131+08:00",
+      "elapsed_ms": 3237,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 5,
+      "tool": "nl2sql_generate",
+      "input": {
+        "question": "查询2024年1月的销售额",
+        "mode": "llm",
+        "linking": {
+          "table": "sales",
+          "expr": "SUM(amount)",
+          "label": "销售额",
+          "default_where": []
+        }
+      },
+      "output": {
+        "sql": "SELECT SUM(amount) AS 销售额 FROM sales WHERE month = '2024-01'",
+        "model": "deepseek-chat"
+      },
+      "start": 1791635243.1319919,
+      "start_iso": "2026-10-10T20:27:23.131+08:00",
+      "end": 1791635245.3096023,
+      "end_iso": "2026-10-10T20:27:25.309+08:00",
+      "elapsed_ms": 2177,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 6,
+      "tool": "sql_validate",
+      "input": {
+        "sql": "SELECT SUM(amount) AS 销售额 FROM sales WHERE month = '2024-01'"
+      },
+      "output": {
+        "valid": true,
+        "reason": null
+      },
+      "start": 1791635245.309698,
+      "start_iso": "2026-10-10T20:27:25.309+08:00",
+      "end": 1791635245.312553,
+      "end_iso": "2026-10-10T20:27:25.312+08:00",
+      "elapsed_ms": 2,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 7,
+      "tool": "sql_execute",
+      "input": {
+        "sql": "SELECT SUM(amount) AS 销售额 FROM sales WHERE month = '2024-01'",
+        "attempt": 1
+      },
+      "output": {
+        "row_count": 1,
+        "truncated": false,
+        "execution_ms": 0,
+        "error": null
+      },
+      "start": 1791635245.312596,
+      "start_iso": "2026-10-10T20:27:25.312+08:00",
+      "end": 1791635245.3132815,
+      "end_iso": "2026-10-10T20:27:25.313+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "sql"
+      },
+      "output": {
+        "scope": "sql",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "start": 1791635246.043343,
+      "start_iso": "2026-10-10T20:27:26.043+08:00",
+      "end": 1791635246.0433729,
+      "end_iso": "2026-10-10T20:27:26.043+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    }
+  ],
+  "confidence": 0.98,
+  "need_clarification": false,
+  "clarification_question": null,
+  "error": null,
+  "total_ms": 6149,
+  "trace_path": "D:\\00projects\\ecloud-agent\\data\\traces\\a5661b19-900c-459f-af18-4f28301ac3d4.json",
+  "mock": false
+}

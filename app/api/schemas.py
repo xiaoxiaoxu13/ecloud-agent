@@ -130,6 +130,10 @@ class AskRequest(BaseModel):
     )
     top_k: Optional[int] = Field(default=None, ge=1, le=20, description="覆盖默认检索条数")
     debug: bool = Field(default=False, description="True 时在 trace 中保留模型 prompt 等调试信息")
+    image_base64: Optional[str] = Field(
+    default=None,
+    description="用户上传的图片或 PDF 的 base64 编码（多模态占位，后续接 OCR/视觉模型）"
+)
 
 
 class AskResponse(BaseModel):

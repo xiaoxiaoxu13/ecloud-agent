@@ -70,11 +70,11 @@ async def query(
 
 | 字段 | 类型 | 必填 | 说明 / 示例 |
 |---|---|---|---|
-| `answer` | `str` | ✅ | 自然语言答案（含具体数字），如 `"2024年1月销售额为 22,043,600。"` |
+| `answer` | `str` | ✅ | 自然语言答案（含具体数字），如 `"销售额（按地区）：华东 3,680,000、华北 3,520,000…"` |
 | `sql` | `str \| None` | ✅ | 最终执行的 SQL，**要展示给评委看**：格式化 + 可读别名 |
 | `sql_result` | `object \| None` | ✅ | 见下方结构；也接受 `list[dict]`（会自动转 columns/rows） |
-| `schema_used` | `list[object]` | ✅ | `[{"table":"sales_orders","columns":["amount"],"reason":"问句命中销售额"}]` |
-| `rewritten_question` | `str` | ✅ | 改写后的规范问句，如 `"指标=销售额；维度=地区；表=sales_orders"` |
+| `schema_used` | `list[object]` | ✅ | `[{"table":"sales","columns":["amount","region"],"reason":"问句命中指标「销售额」"}]` |
+| `rewritten_question` | `str` | ✅ | 改写后的规范问句，如 `"指标=销售额；维度=地区；表=sales"` |
 | `confidence` | `float` | ✅ | 0~1，对本次生成的把握 |
 | `need_clarification` | `bool` | ✅ | 需要用户补充口径时置 `true`（会触发 `clarify` 路由） |
 | `clarification_question` | `str \| None` | ✅ | 澄清话术，如 `"请问要查询哪个指标？"` |
@@ -84,13 +84,18 @@ async def query(
 `sql_result` 推荐形态：
 
 ```json
-{"columns": ["地区", "销售额"], "rows": [["华东", 91552551.0]],
- "row_count": 1, "truncated": false, "execution_ms": 12, "error": null}
+{"columns": ["地区", "销售额"], "rows": [["华东", 3680000.0], ["华北", 3520000.0]],
+ "row_count": 2, "truncated": false, "execution_ms": 12, "error": null}
 ```
 
 > 执行 SQL 请直接用 `app/services/sql_engine.execute(sql)`：
 > 它已内建**只读校验**（拒绝 INSERT/UPDATE/DELETE/DROP…）、**自动 LIMIT**、**耗时统计**，
 > 并返回上面这个结构。你自己写 sqlite3 连接容易忘掉安全与限流。
+>
+> **指标口径请从 `app/services/semantic.py` 读**（`load()` 返回表/列/同义词/枚举/`business_metrics`）：
+> 例如「销售冠军」的口径是"只统计 `status='已完成'` 的订单"，
+> 不加这个过滤条件会算出**李娜**（3,680,000）而不是正确答案**张伟**（3,520,000）——
+> 因为 2024-04 有两笔「进行中」订单。口径写在语义层的 `default_where` 里，别硬编码。
 
 ### 3.2 C（RAG）
 
@@ -108,16 +113,20 @@ async def query(
 `retrieved_docs` 每一项（**字段名固定，前端已按这些 key 渲染**）：
 
 ```json
-{"doc_id": "差旅费管理制度", "chunk_id": "差旅费管理制度#2-0",
- "title": "报销标准", "source": "差旅费管理制度.md", "page": 3,
- "score": 0.82, "rerank_score": 0.91,
+{"doc_id": "差旅费报销制度", "chunk_id": "差旅费报销制度#2-0",
+ "title": "报销标准", "source": "差旅费报销制度.md", "page": 3,
+ "score": 0.71, "rerank_score": null,
  "content": "……单次差旅费报销总额上限为 5000 元……",
  "highlight": ["单次差旅费报销总额上限为 5000 元。"]}
 ```
 
 - `content` 必填且非空（**空正文的片段会被 A 的转换层丢弃**，UI 上只会显示空白，不如不要）
-- `score` 归一化到 0~1（便于前端展示与阈值过滤）
+- `score` 归一化到 0~1（当前基线用 **IDF 加权的覆盖率**，不是简单的命中词数 —— 后者会被
+  "公司/年/月"这类常见词稀释，导致"知识库里没有的问题"也能蒙混过关）
 - `page` 无页码给 `null`；`source` 给相对路径
+- **查不到就返回 `[]` + 明确的"未找到"话术**，不要拿低相关片段硬凑：
+  当前基线有两道拒答判据（分数下限 `settings.rag_min_score` + 关键信息词是否在语料中出现），
+  见 `app/services/rag.py::_key_token_supported`。这条对应评测集第 15 题。
 
 ---
 

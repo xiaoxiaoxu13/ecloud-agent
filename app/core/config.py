@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     # ---- 检索 / SQL ----
     top_k: int = 5
     sql_max_rows: int = 200
+    # 检索相关性下限：最高分低于它则判定"知识库未覆盖"，宁可拒答也不硬凑
+    # （拒答还有第二道判据："关键信息词在语料里是否存在"，见 rag._key_token_supported）
+    rag_min_score: float = 0.25
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

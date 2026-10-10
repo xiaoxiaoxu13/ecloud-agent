@@ -1,44 +1,185 @@
 {
-  "dialect": "sqlite",
-  "note": "本文件是 NL2SQL 的 Schema Linking 依据（B 同学直接读它构造 prompt）。字段 name/alias 越全，模型越准。",
   "tables": [
     {
-      "name": "sales_orders",
-      "alias": "销售订单表",
-      "description": "记录每一笔销售订单，一行一单。所有金额单位为人民币元。",
-      "grain": "一行 = 一笔订单",
-      "row_hint": "约 576 行（2024 全年）",
+      "table_name": "sales",
+      "chinese_name": "销售表",
+      "description": "记录各月份、各地区的产品销售数据",
       "columns": [
-        {"name": "order_id", "type": "TEXT", "alias": "订单编号", "note": "主键，如 SO-2024-0001"},
-        {"name": "order_date", "type": "TEXT", "alias": "下单日期", "note": "YYYY-MM-DD"},
-        {"name": "month", "type": "TEXT", "alias": "月份", "note": "YYYY-MM，按月统计请用此列而不是 order_date"},
-        {"name": "region", "type": "TEXT", "alias": "大区", "enum": ["华东", "华南", "华北", "西南"]},
-        {"name": "channel", "type": "TEXT", "alias": "销售渠道", "enum": ["线上", "线下", "分销"]},
-        {"name": "category", "type": "TEXT", "alias": "产品品类", "enum": ["智能硬件", "软件服务", "耗材配件", "解决方案"]},
-        {"name": "customer_name", "type": "TEXT", "alias": "客户名称"},
-        {"name": "amount", "type": "REAL", "alias": "订单金额", "unit": "元", "note": "销售额 = SUM(amount)"},
-        {"name": "quantity", "type": "INTEGER", "alias": "数量", "unit": "件"},
-        {"name": "status", "type": "TEXT", "alias": "订单状态", "enum": ["已完成", "进行中", "已取消"]}
-      ],
-      "metrics": [
-        {"name": "销售额", "expr": "SUM(amount)", "synonyms": ["营收", "收入", "营业额", "GMV", "gmv", "销售金额"], "note": "默认只统计 status='已完成'", "default_where": ["status = '已完成'"]},
-        {"name": "订单数", "expr": "COUNT(*)", "synonyms": ["订单量", "单量", "笔数", "多少单"], "note": "默认只统计 status='已完成'", "default_where": ["status = '已完成'"]},
-        {"name": "客单价", "expr": "ROUND(AVG(amount),2)", "synonyms": ["平均订单金额"], "note": "销售额 / 订单数", "default_where": ["status = '已完成'"]},
-        {"name": "销量", "expr": "SUM(quantity)", "synonyms": ["件数", "出货量"], "default_where": ["status = '已完成'"]}
-      ],
-      "caveats": [
-        "status='已取消' 的订单不计入销售额与订单数",
-        "按年筛选请用 substr(month,1,4)，按指定月份用 month='2024-01'",
-        "没有单独的年份列，年/月都从 month 或 order_date 派生"
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "chinese_name": "记录ID",
+          "aliases": []
+        },
+        {
+          "name": "month",
+          "type": "TEXT",
+          "chinese_name": "月份",
+          "aliases": [
+            "时间",
+            "月份"
+          ],
+          "format": "YYYY-MM"
+        },
+        {
+          "name": "product_name",
+          "type": "TEXT",
+          "chinese_name": "产品名称",
+          "aliases": [
+            "产品",
+            "商品"
+          ]
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "chinese_name": "地区",
+          "aliases": [
+            "区域",
+            "大区"
+          ]
+        },
+        {
+          "name": "salesperson",
+          "type": "TEXT",
+          "chinese_name": "销售员",
+          "aliases": [
+            "业务员",
+            "销售"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "REAL",
+          "chinese_name": "销售额",
+          "aliases": [
+            "营收",
+            "销售收入",
+            "业绩",
+            "金额"
+          ],
+          "unit": "元"
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "chinese_name": "销售数量",
+          "aliases": [
+            "销量",
+            "件数"
+          ],
+          "unit": "件"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "chinese_name": "订单状态",
+          "aliases": [
+            "状态"
+          ],
+          "enum": [
+            "已完成",
+            "进行中",
+            "已取消"
+          ]
+        }
+      ]
+    },
+    {
+      "table_name": "employees",
+      "chinese_name": "员工表",
+      "description": "记录公司员工的基本信息",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "chinese_name": "员工ID",
+          "aliases": []
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "chinese_name": "姓名",
+          "aliases": [
+            "名字"
+          ]
+        },
+        {
+          "name": "department",
+          "type": "TEXT",
+          "chinese_name": "部门",
+          "aliases": [
+            "所属部门"
+          ]
+        },
+        {
+          "name": "position",
+          "type": "TEXT",
+          "chinese_name": "职位",
+          "aliases": [
+            "岗位"
+          ]
+        },
+        {
+          "name": "hire_date",
+          "type": "TEXT",
+          "chinese_name": "入职日期",
+          "aliases": [
+            "入职时间"
+          ],
+          "format": "YYYY-MM-DD"
+        },
+        {
+          "name": "salary",
+          "type": "REAL",
+          "chinese_name": "薪资",
+          "aliases": [
+            "工资",
+            "月薪"
+          ],
+          "unit": "元"
+        }
       ]
     }
   ],
-  "example_questions": [
-    "2024年1月销售额是多少",
-    "2024年各地区的销售额排名",
-    "按月统计销售额",
-    "线上渠道的订单数是多少",
-    "智能硬件品类的客单价",
-    "2024年销售额最高的客户是谁"
+  "business_metrics": [
+    {
+      "metric": "销售额",
+      "aliases": [
+        "营收",
+        "销售收入",
+        "业绩",
+        "金额"
+      ],
+      "formula": "SUM(sales.amount)",
+      "table": "sales",
+      "column": "amount",
+      "unit": "元",
+      "description": "所有订单的销售金额之和"
+    },
+    {
+      "metric": "销售冠军",
+      "aliases": [
+        "销冠",
+        "业绩冠军",
+        "销售第一",
+        "老大"
+      ],
+      "formula": "SELECT salesperson FROM sales WHERE status = '已完成' GROUP BY salesperson ORDER BY SUM(amount) DESC LIMIT 1",
+      "table": "sales",
+      "default_where": [
+        "status = '已完成'"
+      ],
+      "description": "已成交（status='已完成'）订单销售额最高的销售员"
+    },
+    {
+      "metric": "增长率",
+      "aliases": [
+        "增速",
+        "增幅"
+      ],
+      "formula": "(本期销售额 - 上期销售额) / 上期销售额 * 100",
+      "description": "相对上期的销售增长百分比"
+    }
   ]
 }

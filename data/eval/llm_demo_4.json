@@ -1,0 +1,96 @@
+{
+  "trace_id": "9914f7d3-e441-49c9-813d-5f7ca6097423",
+  "session_id": "llm-demo-4",
+  "answer": "为了给你准确的数字，需要先明确查询口径 —— 请补充：① 时间范围（例如 2024年1月，或某个月份/季度）；② 指标（销售额 / 销售数量 / 销售冠军）；③ 拆分维度（按地区 / 按产品 / 按销售员）。",
+  "route": "clarify",
+  "sql": null,
+  "sql_result": null,
+  "schema_used": null,
+  "rewritten_question": null,
+  "retrieved_docs": null,
+  "citations": null,
+  "retrieval": null,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "业绩增长怎么样",
+        "session_id": "llm-demo-4"
+      },
+      "output": "received",
+      "start": 1791635255.0994997,
+      "start_iso": "2026-10-10T20:27:35.099+08:00",
+      "end": 1791635255.0995102,
+      "end_iso": "2026-10-10T20:27:35.099+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "业绩增长怎么样"
+      },
+      "output": {
+        "route": "clarify",
+        "evidence": {
+          "matched": [
+            "业绩"
+          ],
+          "rule": "有指标但缺时间/维度口径"
+        }
+      },
+      "start": 1791635255.0995314,
+      "start_iso": "2026-10-10T20:27:35.099+08:00",
+      "end": 1791635255.0996525,
+      "end_iso": "2026-10-10T20:27:35.099+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "业绩增长怎么样"
+      },
+      "output": {
+        "matched_metric": "销售额",
+        "matched_alias": "sales.amount",
+        "time_range": null,
+        "metric_formula": "SUM(sales.amount)"
+      },
+      "start": 1791635255.0996637,
+      "start_iso": "2026-10-10T20:27:35.099+08:00",
+      "end": 1791635255.099746,
+      "end_iso": "2026-10-10T20:27:35.099+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "step": 4,
+      "tool": "clarify",
+      "input": {
+        "question": "业绩增长怎么样"
+      },
+      "output": "为了给你准确的数字，需要先明确查询口径 —— 请补充：① 时间范围（例如 2024年1月，或某个月份/季度）；② 指标（销售额 / 销售数量 / 销售冠军）；③ 拆分维度（按地区 / 按产品 / 按销售员）。",
+      "start": 1791635255.0997572,
+      "start_iso": "2026-10-10T20:27:35.099+08:00",
+      "end": 1791635255.0997658,
+      "end_iso": "2026-10-10T20:27:35.099+08:00",
+      "elapsed_ms": 0,
+      "status": "ok",
+      "error": null
+    }
+  ],
+  "confidence": 0.3,
+  "need_clarification": true,
+  "clarification_question": "为了给你准确的数字，需要先明确查询口径 —— 请补充：① 时间范围（例如 2024年1月，或某个月份/季度）；② 指标（销售额 / 销售数量 / 销售冠军）；③ 拆分维度（按地区 / 按产品 / 按销售员）。",
+  "error": null,
+  "total_ms": 0,
+  "trace_path": "D:\\00projects\\ecloud-agent\\data\\traces\\9914f7d3-e441-49c9-813d-5f7ca6097423.json",
+  "mock": false
+}
