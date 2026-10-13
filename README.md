@@ -1,7 +1,6 @@
 # 多模态数据驱动的可解释精准问数/问答智能体
 
 =======
-> 「中国电子杯」ICT 大赛参赛作品
 
 用自然语言**同时**问数据库和知识库，并把推理过程完整摊开：实际执行的 SQL、命中的表与字段、检索到的片段与相关度、每一步工具调用的输入输出、以及口径不足时的澄清反问。**每条回答都能按 `trace_id` 原样回放**，而不是只给一个结论。
 
@@ -157,8 +156,6 @@ data/
   docs/                       知识库语料（Markdown + TXT + PDF）
   schema_description.json     **语义层**：中文别名 / 同义词 / 枚举 / 业务指标与口径（唯一事实来源）
   eval/questions.jsonl        30 题主评测集；report.md / robustness_report.md 为最近一次报告
-  traces/                     推理链路落盘（运行时产物，已 gitignore）
-  vector_store/               ChromaDB 持久化索引与模型缓存（运行时产物，已 gitignore）
 docs/
   contract.md                 接口契约（模块协作者必读）
   tech_spec.md                技术实现说明书
@@ -292,33 +289,7 @@ RAG 召回的 15/16 中，未命中的 1 题是知识库确实没有覆盖的内
 
 ---
 
-## 七、演示与提交
-
-### 演示流程
-
-1. `bash scripts/prepare_demo.sh` —— 6 步自检全绿后再开始；
-2. `scripts\start_api.bat` + `scripts\start_ui.bat`；
-3. **先预热**：随便发一条文档类问题（如"员工迟到怎么处理"），把向量模型加载掉（首次约 2.7 秒），避免正式演示卡顿；
-4. 按 `docs/demo_script.md` 的 4 个固定问题演示：纯 SQL → 纯 RAG → 混合 → 澄清；
-5. 加分幕：诚实拒答、Trace 回放（`/api/trace/{id}`）、一键评测。
-
-录屏建议：1080p、浏览器缩放 125%、先清空 `data/traces/` 避免界面出现大量历史链路；演示中的 `trace_id` 与落盘路径可现场展示。
-
-### 打包提交
-
-```bash
-# 提交前确认运行时产物未被纳入
-git status --short
-git check-ignore -v data/traces data/vector_store logs .env
-```
-
-**不应提交**（均已在 `.gitignore` 中）：`.env`（含 Key）、`data/traces/`、`data/vector_store/`、`logs/`、`__pycache__/`、`.pytest_cache/`。
-
-**应当提交**：`app/`、`scripts/`、`tests/`、`docs/`、`README.md`、`requirements*.txt`、`pyproject.toml`、`conftest.py`、`data/db/demo.sqlite`、`data/schema_description.json`、`data/docs/`、`data/eval/questions.jsonl` 与最近一次报告 —— 评委 clone 后即使不跑生成脚本也能直接演示。
-
----
-
-## 八、常见问题
+## 七、常见问题
 
 | 现象 | 原因与解决 |
 |---|---|
@@ -341,7 +312,7 @@ git check-ignore -v data/traces data/vector_store logs .env
 
 ---
 
-## 九、协作与契约
+## 八、协作与契约
 
 - **接口契约**：`docs/contract.md`。改字段先沟通 —— 否则字段会被 Pydantic 静默丢弃，功能"写了但页面看不见"。
 - **模块边界**：`app/services/` 下各模块内部自由实现，只要 `query()` 返回的字典字段名与类型对齐契约即可。
@@ -350,6 +321,6 @@ git check-ignore -v data/traces data/vector_store logs .env
 
 ---
 
-## 十、致谢
+## 九、致谢
 
 本作品由团队三人协作完成：A（架构 / Agent 编排 / 可解释性 / 前端 / 工程化）、B（NL2SQL 与 LLM 路径）、C（RAG 与向量检索）。感谢「中国电子杯」ICT 大赛提供的赛题与评审反馈机会。
