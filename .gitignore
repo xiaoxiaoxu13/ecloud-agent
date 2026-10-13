@@ -40,3 +40,4 @@ pytest-cache-files-*/
 .vscode/
 .DS_Store
 Thumbs.db
+ecloud-agent-submission.zip
