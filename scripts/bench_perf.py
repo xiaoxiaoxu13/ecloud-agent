@@ -12,7 +12,6 @@
 
 临时数据库写在 data/_bench/ 下，脚本结束时删除。
 """
-import os
 import random
 import shutil
 import sqlite3

@@ -26,6 +26,38 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts).astimezone().isoformat(timespec="milliseconds")
 
 
+def _prune_traces(base: Path, keep: int) -> int:
+    """保留最近 `keep` 条 trace 落盘文件，删除更旧的，返回删除条数。
+
+    为什么需要：`data/traces/` 是**只增不减**的运行时目录 ——
+    一次 30 题评测就写 30 个文件，长期跑下来会积累到数千个（实测曾达 2301 个 /
+    10.85 MB），既拖慢目录遍历，也会让"最近一条链路"难以定位。
+
+    为什么这样实现：
+      - 按 **mtime 倒序**保留，语义就是"最近使用的"；
+      - 只有在**数量超过 keep** 时才动手，目录正常时只做一次 listdir，开销可忽略；
+      - 单文件删除失败（被占用/权限不足）只跳过不抛错 —— 清理是副作用，
+        绝不能因为它影响回答落盘。
+    """
+    try:
+        files = [p for p in base.glob("*.json") if p.is_file()]
+    except OSError:
+        return 0
+    if len(files) <= keep:
+        return 0
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    removed = 0
+    for path in files[keep:]:
+        try:
+            path.unlink()
+            removed += 1
+        except OSError:
+            continue
+    if removed:
+        logger.info("trace 保留策略：保留最近 %d 条，清理 %d 个历史文件", keep, removed)
+    return removed
+
+
 class Trace:
     def __init__(self, trace_id: Optional[str] = None, question: str = ""):
         self.trace_id = trace_id or str(uuid.uuid4())
@@ -107,7 +139,12 @@ class Trace:
 
     # ------------------------------------------------------------------ 落盘
     def save(self, trace_dir: Optional[str] = None) -> Optional[str]:
-        """把整条链路落盘，便于复盘/评测举证。失败绝不影响主流程。"""
+        """把整条链路落盘，便于复盘/评测举证。失败绝不影响主流程。
+
+        落盘后按 `settings.trace_keep` 执行保留策略（默认保留最近 100 条）。
+        **只对生产目录生效**：显式传入 `trace_dir` 的调用方（单元测试、离线工具、
+        批量导出）不做清理，避免"生成一份就被删一份"的意外。
+        """
         try:
             from app.core.config import settings
 
@@ -120,6 +157,8 @@ class Trace:
                 json.dumps(self.to_dict(), ensure_ascii=False, indent=2, default=str),
                 encoding="utf-8",
             )
+            if trace_dir is None and settings.trace_keep > 0:
+                _prune_traces(Path(base), settings.trace_keep)
             return str(path)
         except Exception as e:  # pragma: no cover - 磁盘异常不应影响回答
             logger.warning("trace 落盘失败: %s", e)

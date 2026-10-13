@@ -124,7 +124,6 @@ _QUARTER_PATTERN = re.compile(
 )
 _QUARTER_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
 _MOM_WORDS = ("环比",)
-_YOY_WORDS = ("同比",)
 
 # 跨表关联规则：规则版只覆盖这一条（B 的 LLM 路径可自行推断）
 _JOIN_RULES: Dict[Tuple[str, str], str] = {
@@ -307,6 +306,42 @@ def _match_filters(question: str, table: Optional[str]) -> List[str]:
     return where
 
 
+# =====================================================================
+# 时间条件识别与合并（LLM 路径与规则路径的口径对齐）
+# =====================================================================
+_TIME_COLUMN_RE = re.compile(r"\bmonth\b", re.IGNORECASE)
+
+
+def _is_time_clause(clause: str) -> bool:
+    """判断一段文本是否作用于时间列 `month`。
+
+    用途有二：
+      ① 判断 LLM 返回的 where 里**有没有**时间条件；
+      ② 判断 LLM 生成的整条 SQL 里**有没有**引用 month。
+    """
+    return bool(_TIME_COLUMN_RE.search(str(clause or "")))
+
+
+def _merge_where(primary: List[str], fallback: List[str]) -> List[str]:
+    """把兜底条件合并进主体条件：按归一化文本去重，保持原顺序。
+
+    去重键做了空白归一 + 小写，避免 `month = '2024-01'` 与
+    `month  =  '2024-01'` 被当成两条不同条件重复拼接。
+    """
+    merged: List[str] = []
+    seen = set()
+    for clause in list(primary) + list(fallback):
+        text = str(clause or "").strip()
+        if not text:
+            continue
+        key = re.sub(r"\s+", " ", text).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(text)
+    return merged
+
+
 def _match_join(question: str, base_table: Optional[str]) -> Optional[Dict[str, Any]]:
     """问句点名了**另一张表**的列（如 employees.职位）→ 需要跨表关联。"""
     if not base_table:
@@ -448,6 +483,26 @@ async def _linking_by_llm(
 
         where = [w for w in (parsed.get("where") or []) if isinstance(w, str)]
 
+        # ---- [修复] 用规则路径的时间条件兜底 ----
+        # 根因：当 LLM 成功返回指标时，query() 不会再调用 _linking_by_rules()，
+        # 于是 _match_filters() 的时间正则（年 / 月 / 季度）**根本不执行**，
+        # where 完全由模型输出决定。模型一旦漏掉日期条件，
+        # "查询1999年的销售额" 就退化成 `SELECT SUM(amount) FROM sales` ——
+        # 返回全量数据，属于**答错**而不是"查不到"（鲁棒性用例 #13 / #16）。
+        #
+        # 为什么只补时间条件、不补取值条件：
+        #   时间条件是**互斥**的（两条不同时间过滤 AND 在一起必然 0 行），
+        #   所以只在模型完全没给时间条件时补，绝不与模型的条件叠加；
+        #   而 region/salesperson/status 这类取值等值条件模型通常能正确提取，
+        #   强行补上反而可能 AND 进一个模型刻意省略的过滤。
+        rule_where = _match_filters(question, table)
+        rule_time = [w for w in rule_where if _is_time_clause(w)]
+        llm_time = [w for w in where if _is_time_clause(w)]
+        merged_time: List[str] = []
+        if rule_time and not llm_time:
+            where = _merge_where(where, rule_time)
+            merged_time = rule_time
+
         s["output"] = {
             "mode": "llm",
             "table": table,
@@ -455,6 +510,9 @@ async def _linking_by_llm(
             "dimension": dimension["label"] if dimension else None,
             "filters": where,
             "reason": parsed.get("reason"),
+            # 可解释性：把"规则路径补了哪些时间条件"显式记下来，
+            # 否则无法区分"模型自己写对了"与"规则兜底补上的"
+            "rule_time_fallback": merged_time or None,
         }
         return {
             "metric": metric,
@@ -608,20 +666,40 @@ async def _generate_sql_by_llm(
 def _needs_implicit_dimension(sql: str, linking: Dict[str, Any]) -> bool:
     """LLM 生成的 SQL 是否缺少隐式维度拆分。
 
-    规则路径对"有 month 过滤但无分组维度"的问句约定按产品拆分
+    规则路径对"有时间过滤但无分组维度"的问句约定按产品拆分
     （见 _generate_sql_by_template 第 ④ 分支），LLM 路径需保持一致，
     否则同一问题两条路径返回的行数不同。
+
+    [修复] 判据不再看"SQL 里有没有出现 month 字样"，改为：
+        SQL 里没有 GROUP BY  **且**  问句确实给了时间范围（月 / 季 / 年）。
+    原判据 `if "month" not in low: return False` 的漏洞是：
+    "查询1999年的销售额" 这类被模型漏掉时间条件的 SQL 里**根本没有 month**，
+    于是直接返回 False，继续采用这条错误 SQL —— 修复 #13 / #16 时发现的第二个缺口。
+    问句有没有时间范围，以规则路径解析出的 where 为准（见 _match_filters）。
     """
     if not sql:
         return False
-    low = sql.lower()
-    if "group by" in low:
-        return False
-    if "month" not in low:
+    if "group by" in sql.lower():
         return False
     if linking.get("dimension"):
         return False
-    return True
+    return any(_is_time_clause(w) for w in (linking.get("where") or []))
+
+
+def _llm_sql_dropped_time_range(sql: str, linking: Dict[str, Any]) -> bool:
+    """LLM 生成的 SQL 是否把问句里的时间范围**整个丢掉**了。
+
+    与 `_needs_implicit_dimension` 是同一根因的两种表现：
+    问句里明确有时间范围（规则路径已解析出 month 条件），
+    但 LLM 生成的 SQL 里一处 month 都没有 —— 说明模型漏了过滤条件。
+    此时即便该 SQL 带了 GROUP BY 也不能用：它会按**全量数据**分组，
+    结果是"看起来正常的错数"，比空结果更危险。
+    """
+    if not sql:
+        return False
+    if not any(_is_time_clause(w) for w in (linking.get("where") or [])):
+        return False          # 问句本身就没有时间范围，不存在"丢掉"
+    return not _is_time_clause(sql)
 
 
 async def _repair_sql(sql: str, error: str, schema_brief: str) -> Optional[str]:
@@ -1046,6 +1124,7 @@ async def query(
 
         # ---- 3. SQL 生成：LLM 优先，失败退回模板 ----
         sql: Optional[str] = None
+        rule_override: Optional[str] = None
         with trace.step(
             "nl2sql_generate",
             {"question": question, "mode": "llm" if use_llm else "rules",
@@ -1053,13 +1132,20 @@ async def query(
         ) as s:
             if use_llm and schema_brief:
                 sql = await _generate_sql_by_llm(question, linking, schema_brief)
+                # 两种"必须改由规则模板重写"的情况（同一根因的不同表现）
                 if _needs_implicit_dimension(sql, linking):
+                    rule_override = "LLM SQL 缺隐式维度拆分（问句有时间范围但无 GROUP BY）"
+                elif _llm_sql_dropped_time_range(sql, linking):
+                    rule_override = "LLM SQL 丢失了问句中的时间范围"
+                if rule_override:
                     sql = None   # 交给规则模板生成，保证与规则路径口径一致
             if not sql:
                 sql = _generate_sql_by_template(question, linking)
             s["output"] = {
                 "sql": sql,
                 "model": settings.llm_model if use_llm else "rules",
+                # 可解释性：LLM 生成的 SQL 被规则路径取代时，必须写明原因
+                "rule_override": rule_override,
             }
 
         if not sql:

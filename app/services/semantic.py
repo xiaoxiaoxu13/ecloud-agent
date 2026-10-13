@@ -18,8 +18,8 @@ from app.services import sql_engine
 # 年份放宽为任意四位 + 数字边界：避免"12345年"被截取成 2345 年（见鲁棒性测试报告）
 _YEAR_PATTERN = re.compile(r"(?<!\d)\d{4}(?!\d)\s*年")
 
-# 分组意图触发词：只有明确的"拆分"语气才做 GROUP BY
-GROUP_MARKERS: Tuple[str, ...] = ("按", "各", "分", "每", "排名", "排行", "对比", "top", "最高", "最低")
+# 注：分组意图触发词（按/各/分/每/…）定义在 nl2sql._GROUP_MARKERS，本模块不再重复一份 ——
+# 原先这里有一份同名同值的 GROUP_MARKERS 但全仓库无人引用，属重复死代码，已清理。
 
 # 维度中文触发词 -> 列名（列自身的中文名/同义词会从语义层动态补进来）
 DIMENSION_HINTS: Dict[str, Tuple[str, ...]] = {

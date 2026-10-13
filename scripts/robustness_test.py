@@ -400,6 +400,36 @@ def check_alive(api: str, timeout: float) -> Dict[str, Any]:
         return {"ok": False, "status": None, "body": f"{type(exc).__name__}: {exc}"}
 
 
+def fetch_mode(api: str, timeout: float) -> Dict[str, Any]:
+    """读取 /health，把**运行模式**记进报告。
+
+    为什么必须记：MOCK（规则基线）与 LLM（模型生成）的鲁棒性得分不同 ——
+    LLM 模式下"答案关键词命中"还受模型措辞随机性影响（实测同一用例两次跑会有 ±1 条浮动）。
+    报告不写模式，两套数字混放就无法解释，也无法判断该拿哪一列。
+    """
+    try:
+        resp = requests.get(f"{api.rstrip('/')}/health", timeout=timeout)
+        info = resp.json()
+        return {"mock": bool(info.get("mock")), "model": info.get("model")}
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def mode_text(mode: Optional[Dict[str, Any]]) -> str:
+    """把 /health 的结果转成一句人类可读的运行模式说明。
+
+    注意：这里**不加** markdown 粗体标记 —— 报告里由调用方整体加粗，
+    内部再嵌一层 `**` 会让 Markdown 提前闭合，渲染成坏格式。
+    """
+    if not mode:
+        return "未知（未能读取 /health）"
+    if mode.get("error"):
+        return f"未知（/health 读取失败：{mode['error']}）"
+    if mode.get("mock"):
+        return f"MOCK 模式（规则基线，未配置 LLM Key）　·　model={mode.get('model')}"
+    return f"真实 LLM 调用　·　model={mode.get('model')}"
+
+
 def check_agent_layer() -> List[Dict[str, Any]]:
     """补充检查 B：绕过 HTTP 校验，直接喂业务层，确认子模块不外抛异常。
 
@@ -486,11 +516,13 @@ def print_line(r: Dict[str, Any]) -> None:
 
 def render_markdown(summary: Dict[str, Any], results: List[Dict[str, Any]],
                     alive: Dict[str, Any], layer: List[Dict[str, Any]],
-                    covered: Dict[str, Any], api: str, elapsed: float) -> str:
+                    covered: Dict[str, Any], api: str, elapsed: float,
+                    mode: Optional[Dict[str, Any]] = None) -> str:
     L: List[str] = []
     L.append("# 系统鲁棒性专项测试报告\n")
     L.append(f"- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     L.append(f"- 后端地址：`{api}`")
+    L.append(f"- **运行模式：{mode_text(mode)}**")
     L.append(f"- 用例集：5 类 × 4 条 = **{summary['total']} 条**（错别字 / 别名 / 模糊输入 / 空结果 / 异常输入）")
     L.append(f"- 本次耗时：{elapsed:.1f} 秒")
     L.append(f"- 结论：**通过 {summary['pass']}/{summary['total']} = {summary['rate']:.1%}**"
@@ -599,6 +631,8 @@ def main() -> int:
 
     print("=" * 96)
     print(f"鲁棒性专项测试：{len(CASES)} 条　后端 {args.api}")
+    mode = fetch_mode(args.api, min(args.timeout, 10))
+    print(f"运行模式：{mode_text(mode)}")
     print("=" * 96)
 
     started = time.time()
@@ -639,7 +673,7 @@ def main() -> int:
     try:
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(
-            render_markdown(summary, results, alive, layer, covered, args.api, elapsed),
+            render_markdown(summary, results, alive, layer, covered, args.api, elapsed, mode),
             encoding="utf-8",
         )
         print(f"\nMarkdown 报告已写入：{report_path}")

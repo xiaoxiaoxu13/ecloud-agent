@@ -8,7 +8,6 @@
 另提供便于调用的辅助：
 - `resolve(question)`  一次给出 matched_metric / matched_alias / time_range / metric_formula
 - `metric_formulas()`  指标 -> 计算公式 的映射，如 '销售额' -> 'SUM(sales.amount)'
-- `alias_mapping()`    别名 -> 'table.column' 的完整映射（调试/展示用）
 
 数据来源：data/schema_description.json（由 scripts/init_data.py 生成）。
 **本模块复用 app/services/semantic.py 的加载逻辑，不重复解析 JSON** ——
@@ -130,28 +129,15 @@ def resolve_alias(alias: str) -> Optional[str]:
 
 
 def metric_formulas() -> Dict[str, str]:
-    """指标 -> 计算公式 的映射（需求里的第 2 个映射）。"""
+    """指标 -> 计算公式 的映射（需求里的第 2 个映射）。
+
+    被 `resolve()` 用于输出 `metric_formula`。
+    """
     return {
         str(metric.get("label")): str(metric.get("formula") or "")
         for metric in semantic.load()["metrics"]
         if metric.get("label")
     }
-
-
-def resolve_metric_formula(term: str) -> Optional[str]:
-    """返回指标的计算公式，如 'SUM(sales.amount)'。"""
-    metric_name = resolve_metric(term)
-    return metric_formulas().get(metric_name) if metric_name else None
-
-
-def alias_mapping() -> Dict[str, str]:
-    """别名 -> 'table.column' 的完整映射（调试/展示用）。"""
-    return dict(_alias_index())
-
-
-def metric_mapping() -> Dict[str, str]:
-    """口语词（含别名）-> 标准指标名 的完整映射（调试/展示用）。"""
-    return {term: str(metric.get("label")) for term, metric in _metric_index().items()}
 
 
 # --------------------------------------------------------------------- 对外：时间范围

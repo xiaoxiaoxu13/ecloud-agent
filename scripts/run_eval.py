@@ -102,6 +102,25 @@ def load_questions(path: Path) -> List[Dict[str, Any]]:
 
 
 # --------------------------------------------------------------------- 单题请求
+def fetch_mode(api: str, timeout: float) -> Dict[str, Any]:
+    """读取 /health，把**运行模式**记进报告。
+
+    为什么必须记：MOCK（规则基线）与 LLM（模型生成）两套成绩的量级完全不同
+    （实测 MOCK 平均 21 ms / LLM 约 2000 ms，鲁棒性 18/20 vs 与模型措辞相关的 17~18/20）。
+    报告里不写模式，两份数字放在一起就会互相打脸，也无法判断该拿哪一列。
+    """
+    try:
+        resp = requests.get(f"{api.rstrip('/')}/health", timeout=timeout)
+        info = resp.json()
+        return {
+            "mock": bool(info.get("mock")),
+            "model": info.get("model"),
+            "version": info.get("version"),
+        }
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 def ask_once(api: str, question: str, session_id: str, timeout: float) -> Tuple[Optional[dict], Optional[str], int]:
     """返回 (响应体, 错误信息, 端到端耗时 ms)。"""
     started = time.time()
@@ -229,12 +248,31 @@ def print_line(result: Dict[str, Any]) -> None:
     )
 
 
+def mode_text(mode: Optional[Dict[str, Any]]) -> str:
+    """把 /health 的结果转成一句人类可读的运行模式说明。
+
+    注意：这里**不加** markdown 粗体标记 —— 报告里由调用方整体加粗，
+    内部再嵌一层 `**` 会让 Markdown 提前闭合（实测渲染成
+    `**运行模式：**MOCK 模式**…**`，是坏格式）。控制台输出也用这个函数。
+    """
+    if not mode:
+        return "未知（未能读取 /health）"
+    if mode.get("error"):
+        return f"未知（/health 读取失败：{mode['error']}）"
+    if mode.get("mock"):
+        return (f"MOCK 模式（规则基线，未配置 LLM Key）"
+                f"　·　model={mode.get('model')}")
+    return f"真实 LLM 调用　·　model={mode.get('model')}"
+
+
 def render_markdown(summary: Dict[str, Any], results: List[Dict[str, Any]],
-                    api: str, eval_path: Path, elapsed: float) -> str:
+                    api: str, eval_path: Path, elapsed: float,
+                    mode: Optional[Dict[str, Any]] = None) -> str:
     lines: List[str] = []
     lines.append("# 评测报告\n")
     lines.append(f"- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     lines.append(f"- 后端地址：`{api}`")
+    lines.append(f"- **运行模式：{mode_text(mode)}**")
     lines.append(f"- 评测集：`{eval_path}`（{summary['total']} 题）")
     lines.append(f"- 本次耗时：{elapsed:.1f} 秒")
     lines.append(f"- 结论：**路由命中 {summary['route_hit']}/{summary['scored']} = "
@@ -312,6 +350,8 @@ def main() -> int:
 
     print("=" * 88)
     print(f"评测开始：{len(items)} 题　后端 {args.api}　评测集 {eval_path.name}")
+    mode = fetch_mode(args.api, min(args.timeout, 10))
+    print(f"运行模式：{mode_text(mode)}")
     print("=" * 88)
 
     started = time.time()
@@ -350,7 +390,7 @@ def main() -> int:
     try:
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(
-            render_markdown(summary, results, args.api, eval_path, elapsed), encoding="utf-8"
+            render_markdown(summary, results, args.api, eval_path, elapsed, mode), encoding="utf-8"
         )
         print(f"\nMarkdown 报告已写入：{report_path}")
     except OSError as exc:
