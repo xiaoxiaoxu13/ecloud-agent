@@ -41,3 +41,5 @@ pytest-cache-files-*/
 .DS_Store
 Thumbs.db
 ecloud-agent-submission.zip
+ecloud-agent-submission*.zip
+ecloud-agent-submission/
