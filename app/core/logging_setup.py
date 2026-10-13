@@ -7,7 +7,6 @@ Windows 控制台默认是 gbk，LLM 回答里的 emoji 会让 print/日志直�
 
 import logging
 import sys
-from pathlib import Path
 
 from app.core.config import BASE_DIR
 

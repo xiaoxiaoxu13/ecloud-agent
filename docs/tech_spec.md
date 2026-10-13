@@ -667,7 +667,7 @@ _TOP_N_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 | 人名错别字 | 依赖库内真实取值精确匹配，"张玮"≠"张伟" | 路由到澄清反问（未真正纠正） |
 | 跨表关系 | `_JOIN_RULES` 仅登记 1 条 | 新表间关系需补配置 |
 | 冠军 SQL 形态 | 分支内写死 `salesperson` / `SUM(amount)` | 泛化到其他"极值类"指标需改代码 |
-| 跨期对比 | 仅支持环比（`_MOM_WORDS`），同比已定义但未实现 | 同比问题需澄清 |
+| 跨期对比 | 仅支持环比（`_MOM_WORDS`），同比未实现 | 同比问题需澄清 |
 | 多轮改写 | `rewritten_question` 已输出，但未用于改写后重查 | 追问依赖 session history 上下文 |
 | 并发 | 未做并发压测 | 不应声称支持高并发 |
 
@@ -1957,7 +1957,7 @@ title = " / ".join(text for _, text in headings)              # 生成章节路�
 | 7 | 冠军 SQL 形态写死 `salesperson`/`SUM(amount)` | 低 | 泛化到其他极值指标需改代码 |
 | 8 | 未做并发压测 | 中 | **不应声称支持高并发** |
 | 9 | 真实 LLM 路径未测 | 中 | 需配置 Key 后重新标定 |
-| 10 | 同比（`_YOY_WORDS`）已定义未实现 | 低 | 缺口径时澄清 |
+| 10 | 同比未实现（原 `_YOY_WORDS` 常量已成死代码，已清理删除） | 低 | 缺口径时澄清 |
 
 ### 7.5.2 改进路线（按性价比排序）
 
@@ -2033,7 +2033,7 @@ ecloud-agent/
 | `MAX_REPAIR_ATTEMPTS` | 1 | nl2sql | SQL 出错自修复最大次数 |
 | `_JOIN_RULES` | 1 条 | nl2sql | 跨表关联规则 |
 | `_TOP_N_NUM` | 一~五 | nl2sql | 中文数字 Top-N |
-| `_MOM_WORDS` / `_YOY_WORDS` | 环比 / 同比 | nl2sql | 周期对比触发词（同比未实现） |
+| `_MOM_WORDS` | 环比 | nl2sql | 周期对比触发词（同比未实现） |
 | `_GROUP_MARKERS` | 按/各/分/每/排名/排行/对比/top/最高/最低 | nl2sql · semantic | 分组意图标记 |
 | `sql_max_rows` | 200 | config | SQL 返回行数上限 |
 | `timeout_s` | 5.0 | sql_engine | SQL 执行超时 |

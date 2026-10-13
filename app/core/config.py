@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     eval_file: str = str(BASE_DIR / "data" / "eval" / "questions.jsonl")
     trace_dir: str = str(BASE_DIR / "data" / "traces")
     save_traces: bool = True
+    # trace 落盘保留条数：超出后按修改时间删除最旧的（<=0 表示不限制）
+    # 目的：data/traces/ 是只增不减的运行时目录，评测跑几轮就会积累到数千个文件
+    trace_keep: int = 100
 
     # ---- 检索 / SQL ----
     top_k: int = 5
