@@ -1,5 +1,11 @@
 @echo off
 rem 启动 Streamlit 前端（Windows 双击/命令行均可）
+rem
+rem 【必须保留下面这行 chcp】本文件是 UTF-8 编码且含中文，而 cmd.exe 默认按 GBK
+rem 解析批处理：不切到 65001 时 echo 的中文会乱码。
+rem 另外**本文件必须以 CRLF 换行保存** —— 纯 LF 会让 cmd 解析错乱成
+rem "xxx 不是内部或外部命令"（已实测，见 .gitattributes 里 `*.bat text eol=crlf`）。
+chcp 65001 >nul
 setlocal
 cd /d "%~dp0.."
 set PYTHONUTF8=1

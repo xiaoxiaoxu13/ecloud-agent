@@ -1,0 +1,26 @@
+# 换行符策略 —— 只强制"错了就会坏"的文件类型，避免全仓库行尾重写
+#
+# 背景（真实故障）：scripts/*.bat 若以纯 LF 保存，cmd.exe 解析批处理时会错乱成一堆
+# `'xxx' 不是内部或外部命令`，启动脚本完全跑不起来；而这两个 .bat 里又有 UTF-8
+# 中文注释，两者叠加必然失败（已实测：LF+中文 → 失败；CRLF+中文 → 正常）。
+# 仓库此前没有本文件，core.autocrlf=true 只影响提交时的归一化，
+# 工作区文件仍可能是 LF —— 脚本能不能跑变成了偶然。
+#
+# ⚠️ 刻意**不**声明 *.py / *.md / *.txt：这些文件当前工作区里本就 CRLF/LF 混存
+# （实测 21 个 .py 是 CRLF、9 个 .md 是 CRLF），一旦声明 eol=lf，下次 git add 会把
+# 它们全部重写，产生一个巨大的无意义 diff。那些文件对行尾不敏感，不必管。
+
+# Windows 批处理：必须 CRLF，否则 cmd.exe 解析错乱
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# Shell 脚本：必须 LF，否则 bash 报 "$'\r': command not found"
+*.sh    text eol=lf
+
+# 二进制文件禁止任何换行转换
+*.pdf     binary
+*.sqlite  binary
+*.sqlite3 binary
+*.png     binary
+*.jpg     binary
+*.ico     binary
