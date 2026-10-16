@@ -20,7 +20,8 @@ pandas==3.0.6
 # --- 数据与检索（当前基线；B/C 在此基础上扩展） ---
 sqlalchemy==2.1.1
 duckdb==1.5.6
-pypdf==6.19.0
+# 说明：PDF 解析实际使用 pymupdf（见 requirements-ml.txt），本文件不再列 pypdf ——
+# 历史上它从未被任何代码 import，留着会让人误以为 PDF 解析已由它覆盖。
 rank-bm25==0.2.2
 jieba==0.42.1
 

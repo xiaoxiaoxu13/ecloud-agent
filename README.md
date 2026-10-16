@@ -66,7 +66,7 @@ flowchart TB
 |---|---|
 | Python | **3.11+**（本项目在 **3.14** 上开发与验证） |
 | 操作系统 | Windows（已充分验证）/ Linux / macOS |
-| 磁盘 | 约 200 MB（含向量模型缓存）；`chromadb` 首次运行会下载 `BGE-small-zh-v1.5`（约 95 MB） |
+| 磁盘 | 约 200 MB（含向量模型缓存）；`fastembed` 首次运行会下载 `BAAI/bge-small-zh-v1.5`（约 95 MB，缓存在 `data/vector_store/models/`）。国内网络需设置镜像 `HF_ENDPOINT=https://hf-mirror.com`，否则下载失败并自动降级为关键词检索 |
 | LLM Key | **可选**。不配则自动进入 MOCK 模式（规则基线），功能完整可演示 |
 
 ### 1. 安装依赖
@@ -79,7 +79,7 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt          # 运行必需
-pip install -r requirements-ml.txt       # 向量检索（chromadb + faiss），RAG 模块需要
+pip install -r requirements-ml.txt       # RAG 向量检索与 PDF 解析必需（chromadb + faiss + fastembed + pymupdf）
 pip install -r requirements-dev.txt      # 开发测试（pytest）
 # 需要完全锁定的传递依赖时：pip install -r requirements.lock.txt
 ```
@@ -299,7 +299,7 @@ RAG 召回的 15/16 中，未命中的 1 题是知识库确实没有覆盖的内
 | 页面提示"后端未连接" | 后端没起，或端口不一致。先启动后端；换端口要同步设 `API_BASE`（如 `set API_BASE=http://127.0.0.1:8001`） |
 | 启动报端口被占用 | 按提示关掉占用进程，或 `set API_PORT=8001` 后重跑 `start_api.bat` |
 | 首次文档问答卡 2–3 秒 | 向量模型加载，属进程级一次性成本。演示前先预热 |
-| 模型未下载 / 向量检索不可用 | `chromadb` 首次运行需联网下载 `BGE-small-zh-v1.5`（约 95 MB，缓存在 `data/vector_store/models/`）。断网环境会**自动回退关键词检索**，功能不中断 |
+| 模型未下载 / 向量检索不可用 | `fastembed` 首次运行会下载 `BAAI/bge-small-zh-v1.5`（约 95 MB，缓存在 `data/vector_store/models/`）。国内网络需设置镜像 `HF_ENDPOINT=https://hf-mirror.com`，否则下载失败并自动降级为关键词检索（功能不中断，但召回质量下降） |
 | 查询报"数据库不存在" | 跑 `python scripts/init_data.py` 重建数据层 |
 | 改了 `schema_description.json` 没生效 | 该文件由 `scripts/init_data.py` 生成，重跑会被覆盖 —— 请改生成器对应段落 |
 | `ModuleNotFoundError: No module named 'app'` | 未从仓库根目录执行。启动脚本会自动 `cd`，手动执行时请先切到根目录 |

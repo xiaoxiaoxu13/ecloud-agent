@@ -7,6 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."                 # 关键：锚定仓库根，否则 import app 会失败
 export PYTHONUTF8=1                     # 关键：Windows 控制台 gbk 打印中文/emoji 会崩
 export PYTHONIOENCODING=utf-8
+# HuggingFace 镜像：fastembed 首次运行需下载 BGE-small-zh-v1.5（约 95MB），
+# 国内直连 hf.co 会失败并静默降级为关键词检索 —— 这里统一走国内镜像。
+# 已有自建镜像/代理时，用 HF_ENDPOINT=你的地址 bash scripts/start_api.sh 覆盖。
+export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 
 # 选解释器：优先项目 venv（Windows / Unix 两种布局），再退回 PATH
 PY="./.venv/Scripts/python.exe"
