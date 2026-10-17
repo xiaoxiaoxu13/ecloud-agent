@@ -116,6 +116,9 @@ _TOP_N_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 # 再加数字边界 `(?<!\d)…(?!\d)`：放宽成 `\d{4}` 后，"12345年""订单号98765年" 这类
 # 长数字会被截取后四位当成年份（实测 year=2345 / 8765），边界保护把这种误匹配挡掉。
 _MONTH_PATTERN = re.compile(r"(?<!\d)(\d{4})(?!\d)\s*年\s*(\d{1,2})\s*月")
+_MONTH_ITEM_PATTERN = re.compile(
+    r"(?:(?<!\d)(\d{4})(?!\d)\s*年\s*)?(?<!\d)(\d{1,2})\s*月"
+)
 _YEAR_PATTERN = re.compile(r"(?<!\d)(\d{4})(?!\d)\s*年")
 # 季度：2024年第一季度 / 2024Q1 / 2024 年 2 季度（年份放宽为任意四位 + 数字边界）
 _QUARTER_PATTERN = re.compile(
@@ -221,10 +224,13 @@ def _match_metric(question: str) -> Optional[Dict[str, Any]]:
     """
     best: Optional[Dict[str, Any]] = None
     best_len = 0
+    # “销售总数量”与“销售数量”是同一个聚合指标；只规范指标措辞，
+    # 原问题仍用于时间、人员、地区和状态过滤。
+    metric_question = re.sub(r"总(?=数量|销量|额)", "", question)
 
     for metric in _all_metrics():
         for word in [metric["name"], *(metric.get("synonyms") or [])]:
-            if word and word in question and len(str(word)) > best_len:
+            if word and word in metric_question and len(str(word)) > best_len:
                 # label 是 B 的下游代码沿用的键名，这里与 name 保持一致，避免两边改名
                 best, best_len = {**metric, "label": metric["name"], "kind": "agg"}, len(str(word))
 
@@ -250,7 +256,7 @@ def _match_metric(question: str) -> Optional[Dict[str, Any]]:
             if (col.get("type") or "").upper() not in ("REAL", "INTEGER"):
                 continue
             for label in [col.get("alias"), *(col.get("aliases") or [])]:
-                if label and label in question and len(str(label)) > best_len:
+                if label and label in metric_question and len(str(label)) > best_len:
                     best, best_len = {
                         "name": label, "label": label, "expr": f"SUM({col['name']})",
                         "formula": f"SUM({col['name']})", "synonyms": [], "default_where": [],
@@ -276,13 +282,48 @@ def _match_dimension(question: str) -> Optional[Dict[str, str]]:
     return None
 
 
+def _parse_month_list(question: str) -> List[str]:
+    """识别用和/及/顿号连接的离散月份，后项可继承前项年份。
+
+    “1月至3月”不是离散列表，不在这里按两个端点处理。
+    """
+    matches = list(_MONTH_ITEM_PATTERN.finditer(question))
+    if len(matches) < 2:
+        return []
+    separators = [question[a.end():b.start()] for a, b in zip(matches, matches[1:])]
+    if any(re.search(r"至|到|[-~～]", s) for s in separators):
+        return []
+    if not all(re.search(r"和|及|与|、|,|，", s) for s in separators):
+        return []
+    year = None
+    months: List[str] = []
+    for match in matches:
+        year = match.group(1) or year
+        month = int(match.group(2))
+        if year is None or not 1 <= month <= 12:
+            return []
+        value = f"{year}-{month:02d}"
+        if value not in months:
+            months.append(value)
+    return months
+
+
+def _wants_total(question: str) -> bool:
+    return any(word in question for word in (
+        "总销售", "销售总", "总金额", "总数量", "总销量", "总额", "总计", "合计", "汇总", "统计",
+    ))
+
+
 def _match_filters(question: str, table: Optional[str]) -> List[str]:
     """时间 + 取值过滤。取值直接查库里的真实值，不维护别名表。"""
     where: List[str] = []
     quarter = _parse_quarter(question)
     month_match = _MONTH_PATTERN.search(question)
+    month_list = _parse_month_list(question)
     if quarter:
         where.append(f"month BETWEEN '{quarter[0]}' AND '{quarter[1]}'")
+    elif len(month_list) > 1:
+        where.append("month IN (" + ", ".join(f"'{m}'" for m in month_list) + ")")
     elif month_match:
         where.append(f"month = '{month_match.group(1)}-{int(month_match.group(2)):02d}'")
     else:
@@ -410,6 +451,16 @@ def _linking_by_rules(question: str, trace) -> Dict[str, Any]:
     with trace.step("schema_linking", {"question": question, "mode": "rules"}) as s:
         metric = _match_metric(question)
         dimension = _match_dimension(question)
+        # “分别统计1月和2月的销售额”按月份分组；“销售”这个字段别名
+        # 本身不能把这类句子误判成按销售员分组。明确指定的其他维度仍保留。
+        explicit_dimension = dimension and any(
+            re.search(r"(?:按|各|分|每)\s*" + re.escape(str(label)), question)
+            for label in semantic.dimension_labels(dimension["column"]) if label
+        )
+        if (len(_parse_month_list(question)) > 1
+                and any(word in question for word in ("分别", "各月", "按月", "每月"))
+                and not explicit_dimension):
+            dimension = {"column": "month", "label": "月份", "table": "sales"}
         where = _match_filters(question, (metric or {}).get("table"))
         join = _match_join(question, (metric or {}).get("table"))
 
@@ -606,7 +657,7 @@ def _generate_sql_by_template(question: str, linking: Dict[str, Any]) -> Optiona
         )
 
     # ---- ④ 有月份/季度过滤但没说拆分维度 → 默认按产品拆开（口径约定：既给明细又给合计）----
-    if (dimension is None and table == "sales"
+    if (dimension is None and table == "sales" and not _wants_total(question)
             and any(w.startswith(("month", "substr(month")) for w in where)):
         dimension = {"column": "product_name", "label": "产品"}
         linking["dimension"] = dimension
@@ -617,7 +668,8 @@ def _generate_sql_by_template(question: str, linking: Dict[str, Any]) -> Optiona
     group_by = ""
     if dimension:
         select_parts.append(f"{dimension['column']} AS {dimension['label']}")
-        group_by = f"\nGROUP BY {dimension['column']}\nORDER BY 2 DESC"
+        ordering = dimension['column'] if dimension['column'] == 'month' else '2 DESC'
+        group_by = f"\nGROUP BY {dimension['column']}\nORDER BY {ordering}"
     select_parts.append(f"{expr} AS {label}")
 
     top_n = _parse_top_n(question) if dimension else None
@@ -663,7 +715,7 @@ async def _generate_sql_by_llm(
     return _extract_sql(await _llm_text(messages)) or None
 
 
-def _needs_implicit_dimension(sql: str, linking: Dict[str, Any]) -> bool:
+def _needs_implicit_dimension(sql: str, linking: Dict[str, Any], question: str = "") -> bool:
     """LLM 生成的 SQL 是否缺少隐式维度拆分。
 
     规则路径对"有时间过滤但无分组维度"的问句约定按产品拆分
@@ -677,7 +729,7 @@ def _needs_implicit_dimension(sql: str, linking: Dict[str, Any]) -> bool:
     于是直接返回 False，继续采用这条错误 SQL —— 修复 #13 / #16 时发现的第二个缺口。
     问句有没有时间范围，以规则路径解析出的 where 为准（见 _match_filters）。
     """
-    if not sql:
+    if not sql or _wants_total(question):
         return False
     if "group by" in sql.lower():
         return False
@@ -1133,7 +1185,7 @@ async def query(
             if use_llm and schema_brief:
                 sql = await _generate_sql_by_llm(question, linking, schema_brief)
                 # 两种"必须改由规则模板重写"的情况（同一根因的不同表现）
-                if _needs_implicit_dimension(sql, linking):
+                if _needs_implicit_dimension(sql, linking, question):
                     rule_override = "LLM SQL 缺隐式维度拆分（问句有时间范围但无 GROUP BY）"
                 elif _llm_sql_dropped_time_range(sql, linking):
                     rule_override = "LLM SQL 丢失了问句中的时间范围"

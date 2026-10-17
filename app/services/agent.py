@@ -127,10 +127,18 @@ def _self_contained_terms() -> Tuple[str, ...]:
 def detect_route(question: str) -> Tuple[str, Dict[str, Any]]:
     """识别用户意图，返回 (路由, 识别依据)。纯规则，可单测。"""
     q = question.lower()
+    # 前端拼接的“补充说明”是界面标签，不是用户要求说明文档。
+    # 保留原问题和补充条件，只在路由判定中去掉这一包装。
+    supplement = re.fullmatch(r"(.+)（补充说明：(.+)）", q, flags=re.DOTALL)
+    if supplement:
+        q = f"{supplement.group(1)} {supplement.group(2)}"
     matched_sql = [k for k in SQL_KEYWORDS if k in q]
     # 强 SQL 信号：排除"是谁"这类只有搭配别人才算数的疑问代词
     strong_sql = [k for k in matched_sql if k not in _WEAK_SQL_KEYWORDS]
-    matched_rag = [k for k in RAG_KEYWORDS if k in q]
+    # “业绩怎么样”中的模糊口语不能单独构成文档问答意图。
+    # 真正的“怎么处理”和用户明确提出的“说明/总结”仍保留。
+    rag_signal_text = q.replace("怎么样", "")
+    matched_rag = [k for k in RAG_KEYWORDS if k in rag_signal_text]
     matched_policy = [k for k in POLICY_TERMS if k in q]
     matched_clarify = [k for k in CLARIFY_KEYWORDS if k in q]
     matched_metric = [k for k in _metric_terms() if k in q]

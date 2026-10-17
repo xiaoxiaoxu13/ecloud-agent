@@ -1,0 +1,368 @@
+{
+  "case": {
+    "id": "R09",
+    "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+    "source": "差旅费管理制度.md",
+    "heading": "常见问题",
+    "source_line": 36,
+    "reference_excerpt": "答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+    "required_claims": [
+      "发票存根复印件或开票方出具的证明",
+      "并附情况说明",
+      "经财务负责人审批",
+      "单笔金额不得超过1000元"
+    ]
+  },
+  "request": {
+    "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+    "session_id": "single-doc-20261017-R09"
+  },
+  "response": {
+    "trace_id": "8e5057ca-14be-4401-a7ca-d6c74447170a",
+    "session_id": "single-doc-20261017-R09",
+    "answer": "根据知识库检索：\n[1] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+    "route": "rag",
+    "sql": null,
+    "sql_result": null,
+    "schema_used": null,
+    "rewritten_question": null,
+    "retrieved_docs": [
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p5",
+        "title": "常见问题",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.6193,
+        "rerank_score": 0.6475,
+        "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+        "highlight": [
+          "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p3",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.6162,
+        "rerank_score": 0.5213,
+        "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p2",
+        "title": "报销标准",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.5825,
+        "rerank_score": 0.462,
+        "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+        "highlight": [
+          "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p4",
+        "title": "特殊情形",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.5476,
+        "rerank_score": 0.4259,
+        "content": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。\n- 会议或培训由主办方统一安排住宿的，不再重复报销住宿费。",
+        "highlight": [
+          "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p1",
+        "title": "适用范围",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.4583,
+        "rerank_score": 0.3329,
+        "content": "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员工出差需由直属上级事前审批。",
+        "highlight": [
+          "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员工出差需由直属上级事前审批。"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "id": 1,
+        "doc_id": "差旅费管理制度",
+        "title": "常见问题",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+      },
+      {
+        "id": 2,
+        "doc_id": "差旅费管理制度",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+      },
+      {
+        "id": 3,
+        "doc_id": "差旅费管理制度",
+        "title": "报销标准",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。"
+      },
+      {
+        "id": 4,
+        "doc_id": "差旅费管理制度",
+        "title": "特殊情形",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。- 同一行程涉及多个城市的，住宿标准按各城市实际住宿天数分别计算。"
+      },
+      {
+        "id": 5,
+        "doc_id": "差旅费管理制度",
+        "title": "适用范围",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员工出差需由直属上级事前审批。"
+      }
+    ],
+    "retrieval": {
+      "query_rewritten": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+      "mode": "vector",
+      "top_k": 5,
+      "rerank_model": "rule-vector-keyword",
+      "took_ms": 12
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "receive",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+          "session_id": "single-doc-20261017-R09"
+        },
+        "output": "received",
+        "start": 1792221357.9998977,
+        "start_iso": "2026-10-17T15:15:57.999+08:00",
+        "end": 1792221357.9998977,
+        "end_iso": "2026-10-17T15:15:57.999+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 2,
+        "tool": "intent",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "route": "rag",
+          "evidence": {
+            "matched": [
+              "规定",
+              "报销"
+            ],
+            "rule": "命中政策制度类词且无具体数据范围"
+          }
+        },
+        "start": 1792221357.9998977,
+        "start_iso": "2026-10-17T15:15:57.999+08:00",
+        "end": 1792221357.9998977,
+        "end_iso": "2026-10-17T15:15:57.999+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 3,
+        "tool": "semantic_resolve",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "matched_metric": "销售额",
+          "matched_alias": "sales.amount",
+          "time_range": null,
+          "metric_formula": "SUM(sales.amount)"
+        },
+        "start": 1792221357.9998977,
+        "start_iso": "2026-10-17T15:15:57.999+08:00",
+        "end": 1792221357.9998977,
+        "end_iso": "2026-10-17T15:15:57.999+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 4,
+        "tool": "rag_rewrite",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "tokens": [
+            "发票",
+            "丢失",
+            "按规定",
+            "补充",
+            "证明",
+            "后",
+            "单笔",
+            "报销",
+            "金额",
+            "最多"
+          ],
+          "has_jieba": true
+        },
+        "start": 1792221357.9998977,
+        "start_iso": "2026-10-17T15:15:57.999+08:00",
+        "end": 1792221357.9998977,
+        "end_iso": "2026-10-17T15:15:57.999+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 5,
+        "tool": "rag_retrieve",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+          "top_k": 5
+        },
+        "output": {
+          "method": "vector",
+          "recalled": 5,
+          "fallback_reason": null,
+          "top3": [
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.6193,
+              "preview": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围"
+            },
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.6162,
+              "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+            },
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.5825,
+              "preview": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。\n住宿费按城市等"
+            }
+          ],
+          "top_scores": [
+            0.6193,
+            0.6162,
+            0.5825,
+            0.5476,
+            0.4583
+          ]
+        },
+        "start": 1792221357.9998977,
+        "start_iso": "2026-10-17T15:15:57.999+08:00",
+        "end": 1792221358.0113554,
+        "end_iso": "2026-10-17T15:15:58.011+08:00",
+        "elapsed_ms": 11,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 6,
+        "tool": "rag_rerank",
+        "input": {
+          "candidates": 5
+        },
+        "output": {
+          "method": "rule-vector-keyword",
+          "weights": {
+            "primary": 0.65,
+            "keyword": 0.35
+          },
+          "top_scores": [
+            0.6475,
+            0.5213,
+            0.462,
+            0.4259,
+            0.3329
+          ]
+        },
+        "start": 1792221358.0113554,
+        "start_iso": "2026-10-17T15:15:58.011+08:00",
+        "end": 1792221358.0113554,
+        "end_iso": "2026-10-17T15:15:58.011+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 7,
+        "tool": "rag_generate",
+        "input": {
+          "top_k": 5
+        },
+        "output": {
+          "answer": "根据知识库检索：\n[1] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+          "mode": "extractive-fallback",
+          "reason": "api_not_configured"
+        },
+        "start": 1792221358.0126932,
+        "start_iso": "2026-10-17T15:15:58.012+08:00",
+        "end": 1792221358.0126932,
+        "end_iso": "2026-10-17T15:15:58.012+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 8,
+        "tool": "evidence_check",
+        "input": {
+          "scope": "rag"
+        },
+        "output": {
+          "scope": "rag",
+          "applicable": true,
+          "ok": true,
+          "severity": "none",
+          "issues": [],
+          "evidence_status": "ok"
+        },
+        "start": 1792221358.0126932,
+        "start_iso": "2026-10-17T15:15:58.012+08:00",
+        "end": 1792221358.0126932,
+        "end_iso": "2026-10-17T15:15:58.012+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "confidence": 0.9,
+    "need_clarification": false,
+    "clarification_question": null,
+    "error": null,
+    "total_ms": 12,
+    "trace_path": "E:\\赛题8-第三届电子杯\\work\\review_20261016\\rag_single_doc_fixture_20261017\\traces\\8e5057ca-14be-4401-a7ca-d6c74447170a.json",
+    "mock": true
+  },
+  "client_http_elapsed_ms": 19.423,
+  "reference_evidence_retrieved": true,
+  "missing_required_claims": [],
+  "answer_citations_valid": true,
+  "sources_match_single_document": true,
+  "quoted_evidence_in_original": true,
+  "extractive_answer_blocks_supported": false,
+  "review_status": "PENDING"
+}

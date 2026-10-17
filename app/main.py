@@ -49,7 +49,7 @@ async def lifespan(app: FastAPI):
     logger.info("多模态可解释问数/问答智能体 启动中")
     logger.info("  LLM 模式   : %s (model=%s)", "MOCK ⚠️" if settings.is_mock_llm else "真实调用",
                 settings.llm_model if not settings.is_mock_llm else "mock")
-    logger.info("  数据库     : %s (%s)", ready["db_path"], "存在" if ready["db_exists"] else "缺失 ⚠️ 请跑 scripts/seed_db.py")
+    logger.info("  数据库     : %s (%s)", ready["db_path"], "存在" if ready["db_exists"] else "缺失 ⚠️ 初始化入口 scripts/init_data.py（会重建样例数据，执行前请备份）")
     logger.info("  知识库文档 : %d 篇", ready["docs"])
     logger.info("  向量索引   : %s", "已建" if ready["vector_store_indexed"] else "未建（C 同学负责）")
     logger.info("  接口文档   : http://127.0.0.1:%s/docs", settings.api_port)
@@ -57,7 +57,7 @@ async def lifespan(app: FastAPI):
     if settings.is_mock_llm:
         logger.warning("当前为 MOCK 模式：回答是占位文本。演示前请确认 .env 里的 LLM_API_KEY 已配置！")
     if not ready["db_exists"]:
-        logger.warning("演示数据库不存在：%s（运行 python scripts/seed_db.py 生成）", ready["db_path"])
+        logger.warning("演示数据库不存在：%s（初始化入口为 python scripts/init_data.py；会重建样例库并写入配置、文档和评测集，执行前请备份，不用于单独更新索引）", ready["db_path"])
     yield
     logger.info("服务关闭")
 

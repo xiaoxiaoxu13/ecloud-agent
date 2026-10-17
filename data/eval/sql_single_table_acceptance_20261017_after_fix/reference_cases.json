@@ -1,0 +1,184 @@
+{
+  "scope": "Independent reference queries against the supplied database. No agent or LLM was tested.",
+  "source_database": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\db\\demo.sqlite",
+  "source_database_sha256": "dc20b09e5617d93af6564c9ad7bcead354b80015d26a7bc8374351efa9bf3e26",
+  "amount_unit": "CNY",
+  "cases": [
+    {
+      "id": "S01",
+      "question": "统计2024年1月的总销售额，不限制订单状态",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month='2024-01'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          2230000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S02",
+      "question": "统计2024年3月销售总数量，不限制订单状态",
+      "reference_sql": "SELECT SUM(quantity) AS total_quantity FROM sales WHERE month='2024-03'",
+      "reference_columns": [
+        "total_quantity"
+      ],
+      "reference_rows": [
+        [
+          990
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S03",
+      "question": "统计2024年第一季度总销售额，不限制订单状态",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month BETWEEN '2024-01' AND '2024-03'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          7070000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S04",
+      "question": "统计2024年已完成订单的总销售额",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month >= '2024-01' AND month < '2025-01' AND status='已完成'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          7070000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S05",
+      "question": "不限制订单状态，按2024年销售额列出前3名销售员及金额",
+      "reference_sql": "SELECT salesperson, SUM(amount) AS total_amount FROM sales WHERE month >= '2024-01' AND month < '2025-01' GROUP BY salesperson ORDER BY total_amount DESC LIMIT 3",
+      "reference_columns": [
+        "salesperson",
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          "李娜",
+          3680000.0
+        ],
+        [
+          "张伟",
+          3520000.0
+        ],
+        [
+          "王强",
+          2240000.0
+        ]
+      ],
+      "order_required": true,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S06",
+      "question": "不限制订单状态，统计2024年各地区销售额",
+      "reference_sql": "SELECT region, SUM(amount) AS total_amount FROM sales WHERE month >= '2024-01' AND month < '2025-01' GROUP BY region ORDER BY region",
+      "reference_columns": [
+        "region",
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          "华东",
+          3680000.0
+        ],
+        [
+          "华北",
+          3520000.0
+        ],
+        [
+          "华南",
+          2240000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S07",
+      "question": "统计张伟在2024年的总销售额，不限制订单状态",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month >= '2024-01' AND month < '2025-01' AND salesperson='张伟'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          3520000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S08",
+      "question": "统计2024年4月进行中订单的销售额",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month='2024-04' AND status='进行中'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          2370000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S09",
+      "question": "统计华南地区2024年总销售额，不限制订单状态",
+      "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month >= '2024-01' AND month < '2025-01' AND region='华南'",
+      "reference_columns": [
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          2240000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    },
+    {
+      "id": "S10",
+      "question": "分别统计2024年1月和2月的销售额，不限制订单状态",
+      "reference_sql": "SELECT month, SUM(amount) AS total_amount FROM sales WHERE month IN ('2024-01','2024-02') GROUP BY month ORDER BY month",
+      "reference_columns": [
+        "month",
+        "total_amount"
+      ],
+      "reference_rows": [
+        [
+          "2024-01",
+          2230000.0
+        ],
+        [
+          "2024-02",
+          2430000.0
+        ]
+      ],
+      "order_required": false,
+      "agent_verdict": "NOT_TESTED"
+    }
+  ]
+}

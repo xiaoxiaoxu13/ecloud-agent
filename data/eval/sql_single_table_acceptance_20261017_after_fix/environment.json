@@ -1,0 +1,28 @@
+{
+  "captured_at": "2026-10-17T15:02:51.237065+08:00",
+  "api": "http://127.0.0.1:8003",
+  "health": {
+    "status": "ok",
+    "version": "0.2.0",
+    "llm_configured": false,
+    "mock": true,
+    "model": "mock",
+    "env": "dev"
+  },
+  "ready": {
+    "db_exists": true,
+    "db_path": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\db\\demo.sqlite",
+    "docs": 9,
+    "vector_store_indexed": true,
+    "llm_configured": false,
+    "status": "degraded"
+  },
+  "database_sha256": "dc20b09e5617d93af6564c9ad7bcead354b80015d26a7bc8374351efa9bf3e26",
+  "source_sha256": {
+    "app\\services\\agent.py": "02175bd0df05d0ddea12c35771c6670ca4c02113eccf02a55ee88de93a4eab75",
+    "app\\services\\nl2sql.py": "b0056008784bb69071a7fec8cd298b2545d6042f3df6b5a3edf6786522753825",
+    "app\\services\\sql_engine.py": "e0813d6d120242e5c709a1cad42d79553e3b5ec9b4568fd95744dffefb440284"
+  },
+  "scope": "10 frozen single-table cases, actual HTTP API responses in rule mode. Not a real-model test or a multi-scale benchmark.",
+  "comparison": "Result rows: aliases ignored; required ordering checked; numeric tolerance 1e-6 absolute / 1e-9 relative; no aggregation of extra grouping columns. Conditions and answer require separate review."
+}

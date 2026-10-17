@@ -1,0 +1,218 @@
+{
+  "trace_id": "73d0c64c-602a-48d0-86a0-e1899af62f97",
+  "question": "员工迟到超过30分钟怎么处理？",
+  "start_iso": "2026-10-17T15:20:44.955+08:00",
+  "total_ms": 32,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "员工迟到超过30分钟怎么处理？",
+        "session_id": "rag-regression-20261017-9"
+      },
+      "start": 1792221644.955793,
+      "start_iso": "2026-10-17T15:20:44.955+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792221644.955793,
+      "end_iso": "2026-10-17T15:20:44.955+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "员工迟到超过30分钟怎么处理？"
+      },
+      "start": 1792221644.955793,
+      "start_iso": "2026-10-17T15:20:44.955+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "迟到"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.955793,
+      "end_iso": "2026-10-17T15:20:44.955+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "员工迟到超过30分钟怎么处理？"
+      },
+      "start": 1792221644.955793,
+      "start_iso": "2026-10-17T15:20:44.955+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": null,
+        "matched_alias": null,
+        "time_range": null,
+        "metric_formula": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.955793,
+      "end_iso": "2026-10-17T15:20:44.955+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "员工迟到超过30分钟怎么处理？"
+      },
+      "start": 1792221644.955793,
+      "start_iso": "2026-10-17T15:20:44.955+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "tokens": [
+          "员工",
+          "迟到",
+          "超过",
+          "30",
+          "分钟",
+          "处理"
+        ],
+        "has_jieba": true
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.955793,
+      "end_iso": "2026-10-17T15:20:44.955+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "员工迟到超过30分钟怎么处理？",
+        "top_k": 5
+      },
+      "start": 1792221644.955793,
+      "start_iso": "2026-10-17T15:20:44.955+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "vector",
+        "recalled": 15,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "员工考勤管理制度.md",
+            "page": null,
+            "score": 0.6711,
+            "preview": "第五条 迟到 30 分钟以内，每次扣款 50 元；迟到超过 30 分钟不足 2 小时，按半日事假处理。\n第六条 月度累计"
+          },
+          {
+            "source": "员工手册.md",
+            "page": null,
+            "score": 0.6645,
+            "preview": "- 上班时间：上午 9:00 - 下午 6:00\n- 迟到超过 30 分钟，扣除半天工资\n- 请假需提前 1 天在系统提"
+          },
+          {
+            "source": "员工考勤管理制度.md",
+            "page": null,
+            "score": 0.5479,
+            "preview": "第三条 公司实行标准工时制，每周工作五天，每天工作八小时。\n第四条 上班时间为上午 9:00，下班时间为下午 18:00"
+          }
+        ],
+        "top_scores": [
+          0.6711,
+          0.6645,
+          0.5479,
+          0.5456,
+          0.5366,
+          0.5271,
+          0.5263,
+          0.5198,
+          0.5118,
+          0.493,
+          0.4831,
+          0.4809,
+          0.4745,
+          0.4657,
+          0.4568
+        ]
+      },
+      "elapsed_ms": 32,
+      "end": 1792221644.9886367,
+      "end_iso": "2026-10-17T15:20:44.988+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 15
+      },
+      "start": 1792221644.9886367,
+      "start_iso": "2026-10-17T15:20:44.988+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.7541,
+          0.6653,
+          0.4713,
+          0.4654,
+          0.4587
+        ]
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.9886367,
+      "end_iso": "2026-10-17T15:20:44.988+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "start": 1792221644.9886367,
+      "start_iso": "2026-10-17T15:20:44.988+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "answer": "根据知识库检索：\n[1] 第五条 迟到 30 分钟以内，每次扣款 50 元；迟到超过 30 分钟不足 2 小时，按半日事假处理。\n第六条 月度累计迟到超过 5 次，取消当月全勤奖。\n[2] - 上班时间：上午 9:00 - 下午 6:00\n- 迟到超过 30 分钟，扣除半天工资\n- 请假需提前 1 天在系统提交申请",
+        "mode": "extractive-fallback",
+        "reason": "api_not_configured"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.9886367,
+      "end_iso": "2026-10-17T15:20:44.988+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "start": 1792221644.9886367,
+      "start_iso": "2026-10-17T15:20:44.988+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221644.9886367,
+      "end_iso": "2026-10-17T15:20:44.988+08:00"
+    }
+  ]
+}

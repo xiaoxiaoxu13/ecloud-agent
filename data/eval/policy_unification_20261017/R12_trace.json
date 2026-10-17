@@ -1,0 +1,222 @@
+{
+  "trace_id": "682e99c8-4ef4-42d3-b600-655c9f588090",
+  "question": "差旅报销通过财务复核后，款项什么时候发放？",
+  "start_iso": "2026-10-17T17:07:16.610+08:00",
+  "total_ms": 36,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "差旅报销通过财务复核后，款项什么时候发放？",
+        "session_id": "policy-unification-R12"
+      },
+      "start": 1792228036.6100073,
+      "start_iso": "2026-10-17T17:07:16.610+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792228036.6100073,
+      "end_iso": "2026-10-17T17:07:16.610+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "差旅报销通过财务复核后，款项什么时候发放？"
+      },
+      "start": 1792228036.6100073,
+      "start_iso": "2026-10-17T17:07:16.610+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "报销",
+            "差旅"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.6100073,
+      "end_iso": "2026-10-17T17:07:16.610+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "差旅报销通过财务复核后，款项什么时候发放？"
+      },
+      "start": 1792228036.6100073,
+      "start_iso": "2026-10-17T17:07:16.610+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": null,
+        "matched_alias": null,
+        "time_range": null,
+        "metric_formula": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.6100073,
+      "end_iso": "2026-10-17T17:07:16.610+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "差旅报销通过财务复核后，款项什么时候发放？"
+      },
+      "start": 1792228036.6100073,
+      "start_iso": "2026-10-17T17:07:16.610+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "tokens": [
+          "差旅",
+          "报销",
+          "通过",
+          "财务",
+          "复核",
+          "后",
+          "款项",
+          "时候",
+          "发放"
+        ],
+        "has_jieba": true
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.6100073,
+      "end_iso": "2026-10-17T17:07:16.610+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "差旅报销通过财务复核后，款项什么时候发放？",
+        "top_k": 5
+      },
+      "start": 1792228036.6100073,
+      "start_iso": "2026-10-17T17:07:16.610+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "vector",
+        "recalled": 15,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "travel_policy.pdf",
+            "page": 1,
+            "score": 0.7899,
+            "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+          },
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.7653,
+            "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+          },
+          {
+            "source": "差旅费报销制度.md",
+            "page": null,
+            "score": 0.7542,
+            "preview": "直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。"
+          }
+        ],
+        "top_scores": [
+          0.7899,
+          0.7653,
+          0.7542,
+          0.7408,
+          0.6959,
+          0.6708,
+          0.6671,
+          0.6605,
+          0.6603,
+          0.6598,
+          0.6537,
+          0.6492,
+          0.6437,
+          0.6193,
+          0.6018
+        ]
+      },
+      "elapsed_ms": 35,
+      "end": 1792228036.6452188,
+      "end_iso": "2026-10-17T17:07:16.645+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 15
+      },
+      "start": 1792228036.6452188,
+      "start_iso": "2026-10-17T17:07:16.645+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.8207,
+          0.7872,
+          0.78,
+          0.6157,
+          0.6096
+        ]
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.6452188,
+      "end_iso": "2026-10-17T17:07:16.645+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "start": 1792228036.6452188,
+      "start_iso": "2026-10-17T17:07:16.645+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "answer": "根据知识库检索：\n[1] 1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。\n[3] 直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。\n[2]",
+        "mode": "extractive-fallback",
+        "reason": "api_not_configured"
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.6452188,
+      "end_iso": "2026-10-17T17:07:16.645+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "start": 1792228036.646222,
+      "start_iso": "2026-10-17T17:07:16.646+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792228036.646222,
+      "end_iso": "2026-10-17T17:07:16.646+08:00"
+    }
+  ]
+}

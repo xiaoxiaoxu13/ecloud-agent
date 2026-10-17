@@ -1,0 +1,372 @@
+{
+  "case": {
+    "id": "R12",
+    "question": "差旅报销通过财务复核后，款项什么时候发放？",
+    "required_claims": [
+      "次月15日随工资发放"
+    ],
+    "forbidden_claims": [
+      "7个工作日内发放"
+    ],
+    "reference_excerpt": "复核通过后，报销款项于次月 15 日随工资发放。"
+  },
+  "request": {
+    "question": "差旅报销通过财务复核后，款项什么时候发放？",
+    "session_id": "policy-unification-R12"
+  },
+  "response": {
+    "trace_id": "682e99c8-4ef4-42d3-b600-655c9f588090",
+    "session_id": "policy-unification-R12",
+    "answer": "根据知识库检索：\n[1] 1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。\n[3] 直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。\n[2] 1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+    "route": "rag",
+    "sql": null,
+    "sql_result": null,
+    "schema_used": null,
+    "rewritten_question": null,
+    "retrieved_docs": [
+      {
+        "doc_id": "travel_policy",
+        "chunk_id": "travel_policy#p1#c3",
+        "title": "差旅费管理制度 / 报销流程",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "score": 0.7899,
+        "rerank_score": 0.8207,
+        "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "3. 直属上级审批后，财务部在 3 个工作日内完成复核。4. 复核通过后，报销款项于次月 15 日随工资发放。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p3",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.7653,
+        "rerank_score": 0.7872,
+        "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "3. 直属上级审批后，财务部在 3 个工作日内完成复核。4. 复核通过后，报销款项于次月 15 日随工资发放。"
+        ]
+      },
+      {
+        "doc_id": "差旅费报销制度",
+        "chunk_id": "差旅费报销制度#p5",
+        "title": "审批复核与付款",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "score": 0.7542,
+        "rerank_score": 0.78,
+        "content": "直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。"
+        ]
+      },
+      {
+        "doc_id": "差旅费报销制度",
+        "chunk_id": "差旅费报销制度#p4",
+        "title": "提交报销单",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "score": 0.7408,
+        "rerank_score": 0.6157,
+        "content": "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+        "highlight": [
+          "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+        ]
+      },
+      {
+        "doc_id": "travel_policy",
+        "chunk_id": "travel_policy#p1#c2",
+        "title": "差旅费管理制度 / 报销标准",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "score": 0.6537,
+        "rerank_score": 0.6096,
+        "content": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。\n住宿费按城市等级执行差异化标准：一线城市每晚不超过 600 元，二线城市每晚不超过 450 元，其\n他城市每晚不超过 350 元。\n交通费标准：市内交通实报实销，单日不超过 100 元；城际出行原则上选择高铁二等座或经济舱机\n票，需提前 3 个工作日预订。\n伙食补助按自然日计算，每人每天 120 元，出差当日不足 12 小时按半天计发。",
+        "highlight": [
+          "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "id": 1,
+        "doc_id": "travel_policy",
+        "title": "差旅费管理制度 / 报销流程",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "quote": "3. 直属上级审批后，财务部在 3 个工作日内完成复核。4. 复核通过后，报销款项于次月 15 日随工资发放。"
+      },
+      {
+        "id": 2,
+        "doc_id": "差旅费管理制度",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "3. 直属上级审批后，财务部在 3 个工作日内完成复核。4. 复核通过后，报销款项于次月 15 日随工资发放。"
+      },
+      {
+        "id": 3,
+        "doc_id": "差旅费报销制度",
+        "title": "审批复核与付款",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "quote": "直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。"
+      },
+      {
+        "id": 4,
+        "doc_id": "差旅费报销制度",
+        "title": "提交报销单",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "quote": "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+      },
+      {
+        "id": 5,
+        "doc_id": "travel_policy",
+        "title": "差旅费管理制度 / 报销标准",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "quote": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后\n方可报销。"
+      }
+    ],
+    "retrieval": {
+      "query_rewritten": "差旅报销通过财务复核后，款项什么时候发放？",
+      "mode": "vector",
+      "top_k": 5,
+      "rerank_model": "rule-vector-keyword",
+      "took_ms": 35
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "receive",
+        "input": {
+          "question": "差旅报销通过财务复核后，款项什么时候发放？",
+          "session_id": "policy-unification-R12"
+        },
+        "output": "received",
+        "start": 1792228036.6100073,
+        "start_iso": "2026-10-17T17:07:16.610+08:00",
+        "end": 1792228036.6100073,
+        "end_iso": "2026-10-17T17:07:16.610+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 2,
+        "tool": "intent",
+        "input": {
+          "question": "差旅报销通过财务复核后，款项什么时候发放？"
+        },
+        "output": {
+          "route": "rag",
+          "evidence": {
+            "matched": [
+              "报销",
+              "差旅"
+            ],
+            "rule": "命中政策制度类词且无具体数据范围"
+          }
+        },
+        "start": 1792228036.6100073,
+        "start_iso": "2026-10-17T17:07:16.610+08:00",
+        "end": 1792228036.6100073,
+        "end_iso": "2026-10-17T17:07:16.610+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 3,
+        "tool": "semantic_resolve",
+        "input": {
+          "question": "差旅报销通过财务复核后，款项什么时候发放？"
+        },
+        "output": {
+          "matched_metric": null,
+          "matched_alias": null,
+          "time_range": null,
+          "metric_formula": null
+        },
+        "start": 1792228036.6100073,
+        "start_iso": "2026-10-17T17:07:16.610+08:00",
+        "end": 1792228036.6100073,
+        "end_iso": "2026-10-17T17:07:16.610+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 4,
+        "tool": "rag_rewrite",
+        "input": {
+          "question": "差旅报销通过财务复核后，款项什么时候发放？"
+        },
+        "output": {
+          "tokens": [
+            "差旅",
+            "报销",
+            "通过",
+            "财务",
+            "复核",
+            "后",
+            "款项",
+            "时候",
+            "发放"
+          ],
+          "has_jieba": true
+        },
+        "start": 1792228036.6100073,
+        "start_iso": "2026-10-17T17:07:16.610+08:00",
+        "end": 1792228036.6100073,
+        "end_iso": "2026-10-17T17:07:16.610+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 5,
+        "tool": "rag_retrieve",
+        "input": {
+          "question": "差旅报销通过财务复核后，款项什么时候发放？",
+          "top_k": 5
+        },
+        "output": {
+          "method": "vector",
+          "recalled": 15,
+          "fallback_reason": null,
+          "top3": [
+            {
+              "source": "travel_policy.pdf",
+              "page": 1,
+              "score": 0.7899,
+              "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+            },
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.7653,
+              "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+            },
+            {
+              "source": "差旅费报销制度.md",
+              "page": null,
+              "score": 0.7542,
+              "preview": "直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。"
+            }
+          ],
+          "top_scores": [
+            0.7899,
+            0.7653,
+            0.7542,
+            0.7408,
+            0.6959,
+            0.6708,
+            0.6671,
+            0.6605,
+            0.6603,
+            0.6598,
+            0.6537,
+            0.6492,
+            0.6437,
+            0.6193,
+            0.6018
+          ]
+        },
+        "start": 1792228036.6100073,
+        "start_iso": "2026-10-17T17:07:16.610+08:00",
+        "end": 1792228036.6452188,
+        "end_iso": "2026-10-17T17:07:16.645+08:00",
+        "elapsed_ms": 35,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 6,
+        "tool": "rag_rerank",
+        "input": {
+          "candidates": 15
+        },
+        "output": {
+          "method": "rule-vector-keyword",
+          "weights": {
+            "primary": 0.65,
+            "keyword": 0.35
+          },
+          "top_scores": [
+            0.8207,
+            0.7872,
+            0.78,
+            0.6157,
+            0.6096
+          ]
+        },
+        "start": 1792228036.6452188,
+        "start_iso": "2026-10-17T17:07:16.645+08:00",
+        "end": 1792228036.6452188,
+        "end_iso": "2026-10-17T17:07:16.645+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 7,
+        "tool": "rag_generate",
+        "input": {
+          "top_k": 5
+        },
+        "output": {
+          "answer": "根据知识库检索：\n[1] 1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。\n[3] 直属上级审批后，财务部在 3 个工作日内完成复核。复核通过后，报销款项于次月 15 日随工资发放。\n[2]",
+          "mode": "extractive-fallback",
+          "reason": "api_not_configured"
+        },
+        "start": 1792228036.6452188,
+        "start_iso": "2026-10-17T17:07:16.645+08:00",
+        "end": 1792228036.6452188,
+        "end_iso": "2026-10-17T17:07:16.645+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 8,
+        "tool": "evidence_check",
+        "input": {
+          "scope": "rag"
+        },
+        "output": {
+          "scope": "rag",
+          "applicable": true,
+          "ok": true,
+          "severity": "none",
+          "issues": [],
+          "evidence_status": "ok"
+        },
+        "start": 1792228036.646222,
+        "start_iso": "2026-10-17T17:07:16.646+08:00",
+        "end": 1792228036.646222,
+        "end_iso": "2026-10-17T17:07:16.646+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "confidence": 0.9,
+    "need_clarification": false,
+    "clarification_question": null,
+    "error": null,
+    "total_ms": 36,
+    "trace_path": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\traces\\682e99c8-4ef4-42d3-b600-655c9f588090.json",
+    "mock": true
+  },
+  "missing_required_claims": [],
+  "obsolete_claims": [],
+  "reference_evidence_retrieved": true,
+  "citation_ids_valid": true,
+  "citation_quotes_in_sources": true,
+  "passed": true
+}

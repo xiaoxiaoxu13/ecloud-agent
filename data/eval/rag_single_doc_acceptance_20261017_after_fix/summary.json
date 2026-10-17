@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-17",
+  "source": "差旅费管理制度.md",
+  "source_sha256": "a2d6604b00013583c1d7ef024dbbe9464449505fb7ae0f6551443d6b50cb6834",
+  "rag_source_sha256": "83fd2061781d2a9a077a848a5a040a560136d464274c317457a4a90f091b391b",
+  "mode": "Actual local HTTP API; isolated one-document corpus; local BGE vector retrieval; MOCK extractive answer generation",
+  "correct_reference_evidence_retrieved": "10/10",
+  "required_answer_points_and_conditions": "10/10",
+  "citation_and_original_source_support_review": "10/10",
+  "pre_fix_context_dependency_issues": [
+    "R02",
+    "R03"
+  ],
+  "automated_checks_passed": 56,
+  "full_corpus_RAG_and_hybrid_flow_regression": "18/18 routes and keyword checks",
+  "original_knowledge_base_unchanged": true,
+  "limits": [
+    "Single specified source in an isolated evaluation configuration, not a production document filter.",
+    "Excerpts were copied by rule fallback; no real remote LLM answer was evaluated.",
+    "Does not establish full multi-document corpus faithfulness, conflict resolution, OCR, or cross-source generalization.",
+    "Some answers contain unnecessary but source-supported material; concise answer selection remains to improve.",
+    "These cases were used to locate the context defect and retest it; not a blind benchmark.",
+    "API checks only; no new browser-page acceptance claimed."
+  ]
+}

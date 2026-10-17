@@ -1,0 +1,165 @@
+{
+  "case": {
+    "id": "S02",
+    "question": "统计2024年3月销售总数量，不限制订单状态",
+    "reference_sql": "SELECT SUM(quantity) AS total_quantity FROM sales WHERE month='2024-03'",
+    "reference_columns": [
+      "total_quantity"
+    ],
+    "reference_rows": [
+      [
+        990
+      ]
+    ],
+    "order_required": false,
+    "agent_verdict": "NOT_TESTED"
+  },
+  "request": {
+    "question": "统计2024年3月销售总数量，不限制订单状态",
+    "session_id": "single-table-20261017-S02"
+  },
+  "response": {
+    "trace_id": "25cb020f-a2a0-489e-85dc-e47649dd49c9",
+    "session_id": "single-table-20261017-S02",
+    "answer": "我需要更多信息才能查询数据库。",
+    "route": "clarify",
+    "sql": null,
+    "sql_result": null,
+    "schema_used": null,
+    "rewritten_question": "统计2024年3月销售总数量，不限制订单状态",
+    "retrieved_docs": null,
+    "citations": null,
+    "retrieval": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": "receive",
+        "input": {
+          "question": "统计2024年3月销售总数量，不限制订单状态",
+          "session_id": "single-table-20261017-S02"
+        },
+        "output": "received",
+        "start": 1792220199.682015,
+        "start_iso": "2026-10-17T14:56:39.682+08:00",
+        "end": 1792220199.682015,
+        "end_iso": "2026-10-17T14:56:39.682+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 2,
+        "tool": "intent",
+        "input": {
+          "question": "统计2024年3月销售总数量，不限制订单状态"
+        },
+        "output": {
+          "route": "sql",
+          "evidence": {
+            "matched": [
+              "数量",
+              "统计"
+            ],
+            "rule": "命中 SQL 关键词"
+          }
+        },
+        "start": 1792220199.682015,
+        "start_iso": "2026-10-17T14:56:39.682+08:00",
+        "end": 1792220199.682015,
+        "end_iso": "2026-10-17T14:56:39.682+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 3,
+        "tool": "semantic_resolve",
+        "input": {
+          "question": "统计2024年3月销售总数量，不限制订单状态"
+        },
+        "output": {
+          "matched_metric": null,
+          "matched_alias": "sales.status",
+          "time_range": [
+            "2024-03-01",
+            "2024-03-31"
+          ],
+          "metric_formula": null
+        },
+        "start": 1792220199.682015,
+        "start_iso": "2026-10-17T14:56:39.682+08:00",
+        "end": 1792220199.682015,
+        "end_iso": "2026-10-17T14:56:39.682+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 4,
+        "tool": "schema_linking",
+        "input": {
+          "question": "统计2024年3月销售总数量，不限制订单状态",
+          "mode": "rules"
+        },
+        "output": {
+          "mode": "rules",
+          "metric": null,
+          "metric_kind": null,
+          "dimension": null,
+          "filters": [
+            "month = '2024-03'"
+          ],
+          "table": null,
+          "join": null
+        },
+        "start": 1792220199.6830187,
+        "start_iso": "2026-10-17T14:56:39.683+08:00",
+        "end": 1792220199.6830187,
+        "end_iso": "2026-10-17T14:56:39.683+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 5,
+        "tool": "evidence_check",
+        "input": {
+          "scope": "sql"
+        },
+        "output": {
+          "scope": "sql",
+          "applicable": false,
+          "ok": true,
+          "severity": "none",
+          "issues": [],
+          "evidence_status": "not_applicable"
+        },
+        "start": 1792220199.6830187,
+        "start_iso": "2026-10-17T14:56:39.683+08:00",
+        "end": 1792220199.6830187,
+        "end_iso": "2026-10-17T14:56:39.683+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "confidence": 0.2,
+    "need_clarification": true,
+    "clarification_question": "为了给你准确的数字，需要先明确查询口径 —— 请补充：① 时间范围（例如 2024年1月，或某个月份/季度）；② 指标（销售额 / 销售冠军）；③ 拆分维度（月份 / 产品名称 / 地区 / 销售员 / 订单状态）。",
+    "error": null,
+    "total_ms": 1,
+    "trace_path": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\traces\\25cb020f-a2a0-489e-85dc-e47649dd49c9.json",
+    "mock": true
+  },
+  "client_http_elapsed_ms": 16.284,
+  "recomputed_reference_rows": [
+    [
+      990
+    ]
+  ],
+  "generated_sql_reexecution_rows": [],
+  "generated_sql_reexecution_error": null,
+  "provisional_result_set_match": false,
+  "api_result_matches_sql_reexecution": false,
+  "manual_review_status": "PENDING"
+}

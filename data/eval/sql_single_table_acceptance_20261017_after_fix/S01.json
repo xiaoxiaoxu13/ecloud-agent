@@ -1,0 +1,267 @@
+{
+  "case": {
+    "id": "S01",
+    "question": "统计2024年1月的总销售额，不限制订单状态",
+    "reference_sql": "SELECT SUM(amount) AS total_amount FROM sales WHERE month='2024-01'",
+    "reference_columns": [
+      "total_amount"
+    ],
+    "reference_rows": [
+      [
+        2230000.0
+      ]
+    ],
+    "order_required": false,
+    "agent_verdict": "NOT_TESTED"
+  },
+  "request": {
+    "question": "统计2024年1月的总销售额，不限制订单状态",
+    "session_id": "single-table-20261017-S01"
+  },
+  "response": {
+    "trace_id": "3f3c0b37-a673-49d8-a1e2-63fcf66e21fc",
+    "session_id": "single-table-20261017-S01",
+    "answer": "根据数据库查询，销售额为 2,230,000。",
+    "route": "sql",
+    "sql": "SELECT SUM(amount) AS 销售额\nFROM sales\nWHERE month = '2024-01'",
+    "sql_result": {
+      "columns": [
+        "销售额"
+      ],
+      "rows": [
+        [
+          2230000.0
+        ]
+      ],
+      "row_count": 1,
+      "truncated": false,
+      "execution_ms": 2,
+      "error": null
+    },
+    "schema_used": [
+      {
+        "table": "sales",
+        "columns": [
+          "amount",
+          "month"
+        ],
+        "reason": "语义层命中指标「销售额」"
+      }
+    ],
+    "rewritten_question": "指标=销售额；筛选=month = '2024-01'；表=sales",
+    "retrieved_docs": null,
+    "citations": null,
+    "retrieval": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": "receive",
+        "input": {
+          "question": "统计2024年1月的总销售额，不限制订单状态",
+          "session_id": "single-table-20261017-S01"
+        },
+        "output": "received",
+        "start": 1792220571.2457147,
+        "start_iso": "2026-10-17T15:02:51.245+08:00",
+        "end": 1792220571.2457147,
+        "end_iso": "2026-10-17T15:02:51.245+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 2,
+        "tool": "intent",
+        "input": {
+          "question": "统计2024年1月的总销售额，不限制订单状态"
+        },
+        "output": {
+          "route": "sql",
+          "evidence": {
+            "matched": [
+              "销售额",
+              "统计"
+            ],
+            "rule": "命中 SQL 关键词"
+          }
+        },
+        "start": 1792220571.2457147,
+        "start_iso": "2026-10-17T15:02:51.245+08:00",
+        "end": 1792220571.2457147,
+        "end_iso": "2026-10-17T15:02:51.245+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 3,
+        "tool": "semantic_resolve",
+        "input": {
+          "question": "统计2024年1月的总销售额，不限制订单状态"
+        },
+        "output": {
+          "matched_metric": "销售额",
+          "matched_alias": "sales.status",
+          "time_range": [
+            "2024-01-01",
+            "2024-01-31"
+          ],
+          "metric_formula": "SUM(sales.amount)"
+        },
+        "start": 1792220571.2457147,
+        "start_iso": "2026-10-17T15:02:51.245+08:00",
+        "end": 1792220571.2457147,
+        "end_iso": "2026-10-17T15:02:51.245+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 4,
+        "tool": "schema_linking",
+        "input": {
+          "question": "统计2024年1月的总销售额，不限制订单状态",
+          "mode": "rules"
+        },
+        "output": {
+          "mode": "rules",
+          "metric": "销售额",
+          "metric_kind": "agg",
+          "dimension": null,
+          "filters": [
+            "month = '2024-01'"
+          ],
+          "table": "sales",
+          "join": null
+        },
+        "start": 1792220571.2473397,
+        "start_iso": "2026-10-17T15:02:51.247+08:00",
+        "end": 1792220571.2553751,
+        "end_iso": "2026-10-17T15:02:51.255+08:00",
+        "elapsed_ms": 8,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 5,
+        "tool": "nl2sql_generate",
+        "input": {
+          "question": "统计2024年1月的总销售额，不限制订单状态",
+          "mode": "rules",
+          "linking": {
+            "name": "销售额",
+            "expr": "SUM(amount)",
+            "formula": "SUM(sales.amount)",
+            "synonyms": [
+              "营收",
+              "销售收入",
+              "业绩",
+              "金额"
+            ],
+            "default_where": [],
+            "description": "所有订单的销售金额之和",
+            "table": "sales",
+            "table_alias": "销售表",
+            "label": "销售额",
+            "kind": "agg"
+          }
+        },
+        "output": {
+          "sql": "SELECT SUM(amount) AS 销售额\nFROM sales\nWHERE month = '2024-01'",
+          "model": "rules",
+          "rule_override": null
+        },
+        "start": 1792220571.2553751,
+        "start_iso": "2026-10-17T15:02:51.255+08:00",
+        "end": 1792220571.2553751,
+        "end_iso": "2026-10-17T15:02:51.255+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 6,
+        "tool": "sql_validate",
+        "input": {
+          "sql": "SELECT SUM(amount) AS 销售额\nFROM sales\nWHERE month = '2024-01'"
+        },
+        "output": {
+          "valid": true,
+          "reason": null
+        },
+        "start": 1792220571.2553751,
+        "start_iso": "2026-10-17T15:02:51.255+08:00",
+        "end": 1792220571.256667,
+        "end_iso": "2026-10-17T15:02:51.256+08:00",
+        "elapsed_ms": 1,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 7,
+        "tool": "sql_execute",
+        "input": {
+          "sql": "SELECT SUM(amount) AS 销售额\nFROM sales\nWHERE month = '2024-01'",
+          "attempt": 1
+        },
+        "output": {
+          "row_count": 1,
+          "truncated": false,
+          "execution_ms": 2,
+          "error": null
+        },
+        "start": 1792220571.256667,
+        "start_iso": "2026-10-17T15:02:51.256+08:00",
+        "end": 1792220571.2586863,
+        "end_iso": "2026-10-17T15:02:51.258+08:00",
+        "elapsed_ms": 2,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 8,
+        "tool": "evidence_check",
+        "input": {
+          "scope": "sql"
+        },
+        "output": {
+          "scope": "sql",
+          "applicable": true,
+          "ok": true,
+          "severity": "none",
+          "issues": [],
+          "evidence_status": "ok"
+        },
+        "start": 1792220571.2586863,
+        "start_iso": "2026-10-17T15:02:51.258+08:00",
+        "end": 1792220571.2586863,
+        "end_iso": "2026-10-17T15:02:51.258+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "confidence": 0.85,
+    "need_clarification": false,
+    "clarification_question": null,
+    "error": null,
+    "total_ms": 12,
+    "trace_path": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\traces\\3f3c0b37-a673-49d8-a1e2-63fcf66e21fc.json",
+    "mock": true
+  },
+  "client_http_elapsed_ms": 32.395,
+  "recomputed_reference_rows": [
+    [
+      2230000.0
+    ]
+  ],
+  "generated_sql_reexecution_rows": [
+    [
+      2230000.0
+    ]
+  ],
+  "generated_sql_reexecution_error": null,
+  "provisional_result_set_match": true,
+  "api_result_matches_sql_reexecution": true,
+  "manual_review_status": "PENDING"
+}

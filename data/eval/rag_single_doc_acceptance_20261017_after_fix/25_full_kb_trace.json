@@ -1,0 +1,221 @@
+{
+  "trace_id": "8c04fdfb-561c-4172-9631-920da2fc648d",
+  "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？",
+  "start_iso": "2026-10-17T15:20:46.294+08:00",
+  "total_ms": 37,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？",
+        "session_id": "rag-regression-20261017-25"
+      },
+      "start": 1792221646.2940025,
+      "start_iso": "2026-10-17T15:20:46.294+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792221646.2940025,
+      "end_iso": "2026-10-17T15:20:46.294+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？"
+      },
+      "start": 1792221646.2940025,
+      "start_iso": "2026-10-17T15:20:46.294+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "差旅"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.2940025,
+      "end_iso": "2026-10-17T15:20:46.294+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？"
+      },
+      "start": 1792221646.2940025,
+      "start_iso": "2026-10-17T15:20:46.294+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": null,
+        "matched_alias": null,
+        "time_range": null,
+        "metric_formula": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.2940025,
+      "end_iso": "2026-10-17T15:20:46.294+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？"
+      },
+      "start": 1792221646.2940025,
+      "start_iso": "2026-10-17T15:20:46.294+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "tokens": [
+          "出差",
+          "期间",
+          "客户",
+          "招待费",
+          "属于",
+          "费用",
+          "科目",
+          "计入",
+          "差旅费"
+        ],
+        "has_jieba": true
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.2940025,
+      "end_iso": "2026-10-17T15:20:46.294+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "出差期间的客户招待费属于什么费用科目，能否计入差旅费？",
+        "top_k": 5
+      },
+      "start": 1792221646.2940025,
+      "start_iso": "2026-10-17T15:20:46.294+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "vector",
+        "recalled": 15,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.8418,
+            "preview": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围"
+          },
+          {
+            "source": "travel_policy.pdf",
+            "page": 1,
+            "score": 0.832,
+            "preview": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围"
+          },
+          {
+            "source": "travel_policy.pdf",
+            "page": 1,
+            "score": 0.7481,
+            "preview": "本制度适用于公司全体正式员工因公出差发生的交通、住宿、伙食补助及相关杂费报销。试用期员\n工出差需由直属上级事前审批。"
+          }
+        ],
+        "top_scores": [
+          0.8418,
+          0.832,
+          0.7481,
+          0.7449,
+          0.7327,
+          0.7273,
+          0.7178,
+          0.7133,
+          0.6618,
+          0.6394,
+          0.6324,
+          0.6288,
+          0.627,
+          0.5917,
+          0.4955
+        ]
+      },
+      "elapsed_ms": 37,
+      "end": 1792221646.3311605,
+      "end_iso": "2026-10-17T15:20:46.331+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 15
+      },
+      "start": 1792221646.3311605,
+      "start_iso": "2026-10-17T15:20:46.331+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.8694,
+          0.8583,
+          0.5795,
+          0.5686,
+          0.568
+        ]
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.3311605,
+      "end_iso": "2026-10-17T15:20:46.331+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "start": 1792221646.3311605,
+      "start_iso": "2026-10-17T15:20:46.331+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "answer": "根据知识库检索：\n[1] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。\n[2] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交",
+        "mode": "extractive-fallback",
+        "reason": "api_not_configured"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.3311605,
+      "end_iso": "2026-10-17T15:20:46.331+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "start": 1792221646.3311605,
+      "start_iso": "2026-10-17T15:20:46.331+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221646.3311605,
+      "end_iso": "2026-10-17T15:20:46.331+08:00"
+    }
+  ]
+}

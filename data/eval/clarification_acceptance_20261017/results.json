@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-17",
+  "mode": "MOCK rule baseline",
+  "verification": "Real browser page: initial prompt, actual supplement field and submit button, displayed SQL, results and answer; four backend traces retained.",
+  "api_url": "http://127.0.0.1:8003",
+  "ui_url": "http://127.0.0.1:8503",
+  "project": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)",
+  "agent_sha256": "02175bd0df05d0ddea12c35771c6670ca4c02113eccf02a55ee88de93a4eab75",
+  "database_sha256": "dc20b09e5617d93af6564c9ad7bcead354b80015d26a7bc8374351efa9bf3e26",
+  "reference_month_totals": [
+    [
+      "2024-01",
+      2230000.0
+    ],
+    [
+      "2024-02",
+      2430000.0
+    ]
+  ],
+  "cases": [
+    {
+      "case_id": "C01",
+      "initial_question": "销售额是多少",
+      "final_question": "销售额是多少（补充说明：统计2024年1月总销售额，不限制订单状态）",
+      "initial_trace_id": "f8f8913f-d5c0-493b-966c-bca48d9201d8",
+      "final_trace_id": "6160bda3-16ff-4d2b-9450-f6529ee29da5",
+      "final_answer_observed_in_browser": "销售额（按产品）：智能终端A 1,250,000、智能终端B 980,000（合计 2,230,000）。",
+      "verdict": "PASS for this rule-mode page case"
+    },
+    {
+      "case_id": "C02",
+      "initial_question": "业绩增长怎么样",
+      "final_question": "业绩增长怎么样（补充说明：比较2024年2月和1月的销售总额环比，全部订单状态）",
+      "initial_trace_id": "8424d3fc-4f3f-4053-8b11-f191888bd5a4",
+      "final_trace_id": "a68845f8-6f0b-46fb-a756-27d101c79311",
+      "final_answer_observed_in_browser": "2024-02 的销售额为 2,430,000（上期为 2,230,000），环比增长 8.97%。",
+      "verdict": "PASS for this rule-mode page case"
+    }
+  ],
+  "passed": 2,
+  "total": 2,
+  "limits": "Two selected page cases only; no real-model, wider clarification, single-table execution accuracy or RAG faithfulness evaluation. Existing default product breakdown plus total is retained for C01. Borrowed existing Python environment; not a clean deployment proof."
+}

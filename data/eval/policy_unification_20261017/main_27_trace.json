@@ -1,0 +1,193 @@
+{
+  "trace_id": "aed058da-c4a5-40e3-9e9b-bdc49457ca00",
+  "question": "按销售额排名前 3 的销售员是谁？",
+  "start_iso": "2026-10-17T17:11:48.915+08:00",
+  "total_ms": 5,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "按销售额排名前 3 的销售员是谁？",
+        "session_id": "policy-flow-27"
+      },
+      "start": 1792228308.9153903,
+      "start_iso": "2026-10-17T17:11:48.915+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792228308.9153903,
+      "end_iso": "2026-10-17T17:11:48.915+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "按销售额排名前 3 的销售员是谁？"
+      },
+      "start": 1792228308.9153903,
+      "start_iso": "2026-10-17T17:11:48.915+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "sql",
+        "evidence": {
+          "matched": [
+            "销售额",
+            "销售员",
+            "排名",
+            "按",
+            "是谁"
+          ],
+          "rule": "命中 SQL 关键词"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792228308.9153903,
+      "end_iso": "2026-10-17T17:11:48.915+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "按销售额排名前 3 的销售员是谁？"
+      },
+      "start": 1792228308.9153903,
+      "start_iso": "2026-10-17T17:11:48.915+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": "销售额",
+        "matched_alias": "sales.salesperson",
+        "time_range": null,
+        "metric_formula": "SUM(sales.amount)"
+      },
+      "elapsed_ms": 1,
+      "end": 1792228308.9163983,
+      "end_iso": "2026-10-17T17:11:48.916+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "schema_linking",
+      "input": {
+        "question": "按销售额排名前 3 的销售员是谁？",
+        "mode": "rules"
+      },
+      "start": 1792228308.9163983,
+      "start_iso": "2026-10-17T17:11:48.916+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "mode": "rules",
+        "metric": "销售额",
+        "metric_kind": "agg",
+        "dimension": "销售员",
+        "filters": [],
+        "table": "sales",
+        "join": null
+      },
+      "elapsed_ms": 1,
+      "end": 1792228308.9174006,
+      "end_iso": "2026-10-17T17:11:48.917+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "nl2sql_generate",
+      "input": {
+        "question": "按销售额排名前 3 的销售员是谁？",
+        "mode": "rules",
+        "linking": {
+          "name": "销售额",
+          "expr": "SUM(amount)",
+          "formula": "SUM(sales.amount)",
+          "synonyms": [
+            "营收",
+            "销售收入",
+            "业绩",
+            "金额"
+          ],
+          "default_where": [],
+          "description": "所有订单的销售金额之和",
+          "table": "sales",
+          "table_alias": "销售表",
+          "label": "销售额",
+          "kind": "agg"
+        }
+      },
+      "start": 1792228308.9174006,
+      "start_iso": "2026-10-17T17:11:48.917+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "sql": "SELECT salesperson AS 销售员, SUM(amount) AS 销售额\nFROM sales\nGROUP BY salesperson\nORDER BY 2 DESC\nLIMIT 3",
+        "model": "rules",
+        "rule_override": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792228308.9174006,
+      "end_iso": "2026-10-17T17:11:48.917+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "sql_validate",
+      "input": {
+        "sql": "SELECT salesperson AS 销售员, SUM(amount) AS 销售额\nFROM sales\nGROUP BY salesperson\nORDER BY 2 DESC\nLIMIT 3"
+      },
+      "start": 1792228308.9174006,
+      "start_iso": "2026-10-17T17:11:48.917+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "valid": true,
+        "reason": null
+      },
+      "elapsed_ms": 2,
+      "end": 1792228308.9195423,
+      "end_iso": "2026-10-17T17:11:48.919+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "sql_execute",
+      "input": {
+        "sql": "SELECT salesperson AS 销售员, SUM(amount) AS 销售额\nFROM sales\nGROUP BY salesperson\nORDER BY 2 DESC\nLIMIT 3",
+        "attempt": 1
+      },
+      "start": 1792228308.9195423,
+      "start_iso": "2026-10-17T17:11:48.919+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "row_count": 3,
+        "truncated": false,
+        "execution_ms": 1,
+        "error": null
+      },
+      "elapsed_ms": 1,
+      "end": 1792228308.920544,
+      "end_iso": "2026-10-17T17:11:48.920+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "sql"
+      },
+      "start": 1792228308.920544,
+      "start_iso": "2026-10-17T17:11:48.920+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "sql",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792228308.920544,
+      "end_iso": "2026-10-17T17:11:48.920+08:00"
+    }
+  ]
+}

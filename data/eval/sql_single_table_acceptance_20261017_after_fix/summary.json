@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-17",
+  "mode": "Rule mode MOCK; real local HTTP API and real SQLite execution",
+  "reference_cases_frozen_before_first_agent_run": true,
+  "reference_questions_changed_during_fix": false,
+  "database_changed": false,
+  "post_fix_result_set_matches": 10,
+  "total_single_table_cases": 10,
+  "post_fix_conditions_reviewed": 10,
+  "pre_fix_strict_result_set_matches": 2,
+  "pre_fix_final_answers_matching_reference": 8,
+  "extra_candidate_control_cases_passed": 7,
+  "candidate_main_regression_route": "30/30",
+  "candidate_main_regression_keyword": "30/30",
+  "installed_pytest_checks_passed": 53,
+  "nl2sql_sha256": "b0056008784bb69071a7fec8cd298b2545d6042f3df6b5a3edf6786522753825",
+  "database_sha256": "dc20b09e5617d93af6564c9ad7bcead354b80015d26a7bc8374351efa9bf3e26",
+  "limits": [
+    "Fixed sample acceptance used to locate and repair the implementation; not a blind independent generalization set.",
+    "Only sales, 8 records; does not establish complex joins, real-model accuracy, RAG faithfulness or cross-dataset generalization.",
+    "Only 3 salespeople exist, so Top-3 does not test truncating a larger candidate set.",
+    "API verification covers the backend; no new browser page acceptance is claimed.",
+    "The old 30-question flow benchmark and latency records remain separate batches and were not overwritten."
+  ]
+}

@@ -110,7 +110,7 @@ def execute(
 
         path = Path(db_path or settings.db_path)
         if not path.exists():
-            raise SqlExecutionError(f"数据库不存在: {path}（先跑 scripts/seed_db.py）")
+            raise SqlExecutionError(f"数据库不存在: {path}（初始化入口为 scripts/init_data.py；会重建样例库并写入配置、文档和评测集，执行前请备份，不用于单独更新索引）")
 
         conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=timeout_s)
         try:

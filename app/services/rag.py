@@ -614,7 +614,14 @@ def _best_window(content: str, tokens: List[str],
         score = _score(tokens, candidate)
         if score > best_score:
             best_start, best_score = i, score
-    return "".join(sentences[best_start:best_start + window])[:max_chars]
+    best_end = best_start + window
+    # 切片不能以“超出部分”等指代表达开头而丢掉其适用额度。
+    # 保留原窗口终点，向前补回相邻的先行句，再应用原有长度限制。
+    while best_start > 0 and sentences[best_start].lstrip().startswith(
+        ("超出部分", "上述", "该项", "该标准")
+    ):
+        best_start -= 1
+    return "".join(sentences[best_start:best_end])[:max_chars]
 
 
 def _compose_answer(ranked: List[Tuple[float, int, str]]) -> str:

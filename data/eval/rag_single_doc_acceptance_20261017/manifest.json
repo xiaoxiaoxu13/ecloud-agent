@@ -1,0 +1,21 @@
+{
+  "source": "差旅费管理制度.md",
+  "source_sha256": "a2d6604b00013583c1d7ef024dbbe9464449505fb7ae0f6551443d6b50cb6834",
+  "frozen_before_first_test_request": true,
+  "original_knowledge_base_sha256": {
+    "2024年销售工作总结.md": "58aed15a6c03da70b7929ad65d8438e1e49616de19274a80839a56ab4fd85939",
+    "travel_policy.pdf": "ac7b0daac5108d4aadd7067b339c2f1ef131e5795ccd84117c66b8399eefb822",
+    "信息安全管理办法.txt": "1eaf37c0ab82ddb0ad300a9521f52d03c30b3e8fa3e7e1c8880377a44f99cf06",
+    "员工手册.md": "7b47f44ddafd5187017b4258f461c45793f79d59f548b38767e60143447db5a3",
+    "员工考勤管理制度.md": "fa65cbea7e0d59b64317d90e7138587add4008a21847ad5c82365890aaf0b0fe",
+    "差旅费报销制度.md": "ee227be01465d2ab6c56bb3ea3a30b01fb17f885c414e04cbc846ea39e8c224a",
+    "差旅费管理制度.md": "a2d6604b00013583c1d7ef024dbbe9464449505fb7ae0f6551443d6b50cb6834",
+    "经营管理制度汇编.md": "e7799159bee79af15ef179624b72fb52909fc9aaa97c8f65541109a815c353a6",
+    "采购与供应商管理制度.md": "ce972ea436d3ae63a2000a577485a6459e82c6b2710ab3f06e04f833ce02208a",
+    "销售数据分析口径与规范.md": "baf9b4bbd5d801ebdcc331cab475519164f60c799293bbc855aeba8dc76c2245"
+  },
+  "rag_source_sha256": "ed072afae06d6a3ce47db4294499ff7a8aad9c13a3cc801368dc347db3cfa380",
+  "test_fixture": "E:\\赛题8-第三届电子杯\\work\\review_20261016\\rag_single_doc_fixture_20261017",
+  "mode": "MOCK extractive generation; actual local embedding/retrieval from one isolated document",
+  "scope": "Single document isolation is an evaluation fixture, not a production document filter. Full knowledge-base conflicts and real model generation are not evaluated."
+}

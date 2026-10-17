@@ -1,0 +1,376 @@
+{
+  "case": {
+    "id": "R09",
+    "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+    "source": "差旅费管理制度.md",
+    "heading": "常见问题",
+    "source_line": 36,
+    "reference_excerpt": "答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+    "required_claims": [
+      "发票存根复印件或开票方出具的证明",
+      "并附情况说明",
+      "经财务负责人审批",
+      "单笔金额不得超过1000元"
+    ]
+  },
+  "request": {
+    "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+    "session_id": "policy-unification-R09"
+  },
+  "response": {
+    "trace_id": "be2076ef-9299-461c-a02d-be3b27ea08e9",
+    "session_id": "policy-unification-R09",
+    "answer": "根据知识库检索：\n[1] 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。\n[2] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。\n[3] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+    "route": "rag",
+    "sql": null,
+    "sql_result": null,
+    "schema_used": null,
+    "rewritten_question": null,
+    "retrieved_docs": [
+      {
+        "doc_id": "差旅费报销制度",
+        "chunk_id": "差旅费报销制度#p4",
+        "title": "提交报销单",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "score": 0.8059,
+        "rerank_score": 0.7846,
+        "content": "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+        "highlight": [
+          "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p5",
+        "title": "常见问题",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.6193,
+        "rerank_score": 0.6475,
+        "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。",
+        "highlight": [
+          "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+        ]
+      },
+      {
+        "doc_id": "travel_policy",
+        "chunk_id": "travel_policy#p1#c5",
+        "title": "差旅费管理制度 / 常见问题",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "score": 0.6072,
+        "rerank_score": 0.6047,
+        "content": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。",
+        "highlight": [
+          "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。"
+        ]
+      },
+      {
+        "doc_id": "差旅费管理制度",
+        "chunk_id": "差旅费管理制度#p3",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "score": 0.6162,
+        "rerank_score": 0.5213,
+        "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        ]
+      },
+      {
+        "doc_id": "travel_policy",
+        "chunk_id": "travel_policy#p1#c3",
+        "title": "差旅费管理制度 / 报销流程",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "score": 0.5831,
+        "rerank_score": 0.4998,
+        "content": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。",
+        "highlight": [
+          "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "id": 1,
+        "doc_id": "差旅费报销制度",
+        "title": "提交报销单",
+        "source": "差旅费报销制度.md",
+        "page": null,
+        "quote": "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+      },
+      {
+        "id": 2,
+        "doc_id": "差旅费管理制度",
+        "title": "常见问题",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。"
+      },
+      {
+        "id": 3,
+        "doc_id": "travel_policy",
+        "title": "差旅费管理制度 / 常见问题",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "quote": "问：发票丢失如何处理？答：需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单\n笔金额不得超过 1000 元。"
+      },
+      {
+        "id": 4,
+        "doc_id": "差旅费管理制度",
+        "title": "报销流程",
+        "source": "差旅费管理制度.md",
+        "page": null,
+        "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+      },
+      {
+        "id": 5,
+        "doc_id": "travel_policy",
+        "title": "差旅费管理制度 / 报销流程",
+        "source": "travel_policy.pdf",
+        "page": 1,
+        "quote": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。"
+      }
+    ],
+    "retrieval": {
+      "query_rewritten": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+      "mode": "vector",
+      "top_k": 5,
+      "rerank_model": "rule-vector-keyword",
+      "took_ms": 37
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "receive",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+          "session_id": "policy-unification-R09"
+        },
+        "output": "received",
+        "start": 1792228036.3186593,
+        "start_iso": "2026-10-17T17:07:16.318+08:00",
+        "end": 1792228036.3186593,
+        "end_iso": "2026-10-17T17:07:16.318+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 2,
+        "tool": "intent",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "route": "rag",
+          "evidence": {
+            "matched": [
+              "规定",
+              "报销"
+            ],
+            "rule": "命中政策制度类词且无具体数据范围"
+          }
+        },
+        "start": 1792228036.3186593,
+        "start_iso": "2026-10-17T17:07:16.318+08:00",
+        "end": 1792228036.3186593,
+        "end_iso": "2026-10-17T17:07:16.318+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 3,
+        "tool": "semantic_resolve",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "matched_metric": "销售额",
+          "matched_alias": "sales.amount",
+          "time_range": null,
+          "metric_formula": "SUM(sales.amount)"
+        },
+        "start": 1792228036.3186593,
+        "start_iso": "2026-10-17T17:07:16.318+08:00",
+        "end": 1792228036.3186593,
+        "end_iso": "2026-10-17T17:07:16.318+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 4,
+        "tool": "rag_rewrite",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？"
+        },
+        "output": {
+          "tokens": [
+            "发票",
+            "丢失",
+            "按规定",
+            "补充",
+            "证明",
+            "后",
+            "单笔",
+            "报销",
+            "金额",
+            "最多"
+          ],
+          "has_jieba": true
+        },
+        "start": 1792228036.3186593,
+        "start_iso": "2026-10-17T17:07:16.318+08:00",
+        "end": 1792228036.3195288,
+        "end_iso": "2026-10-17T17:07:16.319+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 5,
+        "tool": "rag_retrieve",
+        "input": {
+          "question": "发票丢失并按规定补充证明后，单笔报销金额最多是多少？",
+          "top_k": 5
+        },
+        "output": {
+          "method": "vector",
+          "recalled": 15,
+          "fallback_reason": null,
+          "top3": [
+            {
+              "source": "差旅费报销制度.md",
+              "page": null,
+              "score": 0.8059,
+              "preview": "出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n发票丢失时，需提供发票存根复印件或开票方出具的证明，并附"
+            },
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.6193,
+              "preview": "问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围"
+            },
+            {
+              "source": "差旅费管理制度.md",
+              "page": null,
+              "score": 0.6162,
+              "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+            }
+          ],
+          "top_scores": [
+            0.8059,
+            0.6193,
+            0.6162,
+            0.6072,
+            0.5831,
+            0.5825,
+            0.5721,
+            0.565,
+            0.5476,
+            0.5451,
+            0.5419,
+            0.5393,
+            0.538,
+            0.5318,
+            0.5304
+          ]
+        },
+        "start": 1792228036.3195288,
+        "start_iso": "2026-10-17T17:07:16.319+08:00",
+        "end": 1792228036.355451,
+        "end_iso": "2026-10-17T17:07:16.355+08:00",
+        "elapsed_ms": 35,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 6,
+        "tool": "rag_rerank",
+        "input": {
+          "candidates": 15
+        },
+        "output": {
+          "method": "rule-vector-keyword",
+          "weights": {
+            "primary": 0.65,
+            "keyword": 0.35
+          },
+          "top_scores": [
+            0.7846,
+            0.6475,
+            0.6047,
+            0.5213,
+            0.4998
+          ]
+        },
+        "start": 1792228036.3564544,
+        "start_iso": "2026-10-17T17:07:16.356+08:00",
+        "end": 1792228036.3564544,
+        "end_iso": "2026-10-17T17:07:16.356+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 7,
+        "tool": "rag_generate",
+        "input": {
+          "top_k": 5
+        },
+        "output": {
+          "answer": "根据知识库检索：\n[1] 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n发票丢失时，需提供发票存根复印件或开票方出具的证明，并附情况说明，经财务负责人审批后可报销，单笔金额不得超过 1000 元。\n[2] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在本制度报销范围内。\n问：发票丢失如何处理？\n答：需提供发票存根复印件或",
+          "mode": "extractive-fallback",
+          "reason": "api_not_configured"
+        },
+        "start": 1792228036.3564544,
+        "start_iso": "2026-10-17T17:07:16.356+08:00",
+        "end": 1792228036.3564544,
+        "end_iso": "2026-10-17T17:07:16.356+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "step": 8,
+        "tool": "evidence_check",
+        "input": {
+          "scope": "rag"
+        },
+        "output": {
+          "scope": "rag",
+          "applicable": true,
+          "ok": true,
+          "severity": "none",
+          "issues": [],
+          "evidence_status": "ok"
+        },
+        "start": 1792228036.3564544,
+        "start_iso": "2026-10-17T17:07:16.356+08:00",
+        "end": 1792228036.3564544,
+        "end_iso": "2026-10-17T17:07:16.356+08:00",
+        "elapsed_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "confidence": 0.9,
+    "need_clarification": false,
+    "clarification_question": null,
+    "error": null,
+    "total_ms": 38,
+    "trace_path": "E:\\赛题8-第三届电子杯\\ecloud-agent-submission(3)\\data\\traces\\be2076ef-9299-461c-a02d-be3b27ea08e9.json",
+    "mock": true
+  },
+  "missing_required_claims": [],
+  "obsolete_claims": [],
+  "reference_evidence_retrieved": true,
+  "citation_ids_valid": true,
+  "citation_quotes_in_sources": true,
+  "passed": true
+}

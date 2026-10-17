@@ -1,0 +1,210 @@
+{
+  "trace_id": "e05d34a1-4f5f-4939-ad58-004cf43c3e8e",
+  "question": "出差结束后，应在几个工作日内提交报销单？",
+  "start_iso": "2026-10-17T15:19:34.476+08:00",
+  "total_ms": 15,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "出差结束后，应在几个工作日内提交报销单？",
+        "session_id": "single-doc-20261017-R06"
+      },
+      "start": 1792221574.4769971,
+      "start_iso": "2026-10-17T15:19:34.476+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792221574.4769971,
+      "end_iso": "2026-10-17T15:19:34.476+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "出差结束后，应在几个工作日内提交报销单？"
+      },
+      "start": 1792221574.4769971,
+      "start_iso": "2026-10-17T15:19:34.476+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "报销"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4769971,
+      "end_iso": "2026-10-17T15:19:34.476+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "出差结束后，应在几个工作日内提交报销单？"
+      },
+      "start": 1792221574.4769971,
+      "start_iso": "2026-10-17T15:19:34.476+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": null,
+        "matched_alias": null,
+        "time_range": null,
+        "metric_formula": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4769971,
+      "end_iso": "2026-10-17T15:19:34.476+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "出差结束后，应在几个工作日内提交报销单？"
+      },
+      "start": 1792221574.4769971,
+      "start_iso": "2026-10-17T15:19:34.476+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "tokens": [
+          "出差",
+          "结束",
+          "后",
+          "应",
+          "工作日内",
+          "提交",
+          "报销",
+          "单"
+        ],
+        "has_jieba": true
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4769971,
+      "end_iso": "2026-10-17T15:19:34.476+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "出差结束后，应在几个工作日内提交报销单？",
+        "top_k": 5
+      },
+      "start": 1792221574.4769971,
+      "start_iso": "2026-10-17T15:19:34.476+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "vector",
+        "recalled": 5,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.7916,
+            "preview": "1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提"
+          },
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.7394,
+            "preview": "- 因客户紧急需求临时出差且无法事前审批的，应在出差开始后 24 小时内在系统内补提交申请。\n- 同一行程涉及多个城市的"
+          },
+          {
+            "source": "差旅费管理制度.md",
+            "page": null,
+            "score": 0.6617,
+            "preview": "单次差旅费报销总额上限为 5000 元。超出部分需提交书面说明，经部门负责人与财务负责人双签后方可报销。\n住宿费按城市等"
+          }
+        ],
+        "top_scores": [
+          0.7916,
+          0.7394,
+          0.6617,
+          0.6505,
+          0.6024
+        ]
+      },
+      "elapsed_ms": 14,
+      "end": 1792221574.4918895,
+      "end_iso": "2026-10-17T15:19:34.491+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 5
+      },
+      "start": 1792221574.4918895,
+      "start_iso": "2026-10-17T15:19:34.491+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.8405,
+          0.6994,
+          0.662,
+          0.6416,
+          0.4791
+        ]
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4918895,
+      "end_iso": "2026-10-17T15:19:34.491+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "start": 1792221574.4918895,
+      "start_iso": "2026-10-17T15:19:34.491+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "answer": "根据知识库检索：\n[1] 1. 出差前在 OA 系统提交《出差申请单》，注明目的地、事由与预计天数。\n2. 出差结束后 5 个工作日内，在系统内提交报销单并上传发票影像。\n3. 直属上级审批后，财务部在 3 个工作日内完成复核。\n4. 复核通过后，报销款项于次月 15 日随工资发放。\n[4] 问：出差期间产生的客户招待费能否计入差旅费？\n答：不能。客户招待费属于业务招待费科目，需单独提交申请，不在",
+        "mode": "extractive-fallback",
+        "reason": "api_not_configured"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4918895,
+      "end_iso": "2026-10-17T15:19:34.491+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "start": 1792221574.4918895,
+      "start_iso": "2026-10-17T15:19:34.491+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221574.4918895,
+      "end_iso": "2026-10-17T15:19:34.491+08:00"
+    }
+  ]
+}

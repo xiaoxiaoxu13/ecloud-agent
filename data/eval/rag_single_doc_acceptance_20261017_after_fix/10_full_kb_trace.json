@@ -1,0 +1,216 @@
+{
+  "trace_id": "1cde5b0b-07e5-4d2d-9708-4320623a17a1",
+  "question": "年终奖一般是多少个月工资？",
+  "start_iso": "2026-10-17T15:20:45.040+08:00",
+  "total_ms": 32,
+  "steps": [
+    {
+      "step": 1,
+      "tool": "receive",
+      "input": {
+        "question": "年终奖一般是多少个月工资？",
+        "session_id": "rag-regression-20261017-10"
+      },
+      "start": 1792221645.0403988,
+      "start_iso": "2026-10-17T15:20:45.040+08:00",
+      "status": "ok",
+      "error": null,
+      "output": "received",
+      "elapsed_ms": 0,
+      "end": 1792221645.0403988,
+      "end_iso": "2026-10-17T15:20:45.040+08:00"
+    },
+    {
+      "step": 2,
+      "tool": "intent",
+      "input": {
+        "question": "年终奖一般是多少个月工资？"
+      },
+      "start": 1792221645.0403988,
+      "start_iso": "2026-10-17T15:20:45.040+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "route": "rag",
+        "evidence": {
+          "matched": [
+            "年终奖"
+          ],
+          "rule": "命中政策制度类词且无具体数据范围"
+        }
+      },
+      "elapsed_ms": 0,
+      "end": 1792221645.0403988,
+      "end_iso": "2026-10-17T15:20:45.040+08:00"
+    },
+    {
+      "step": 3,
+      "tool": "semantic_resolve",
+      "input": {
+        "question": "年终奖一般是多少个月工资？"
+      },
+      "start": 1792221645.0403988,
+      "start_iso": "2026-10-17T15:20:45.040+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "matched_metric": null,
+        "matched_alias": "employees.salary",
+        "time_range": null,
+        "metric_formula": null
+      },
+      "elapsed_ms": 0,
+      "end": 1792221645.0403988,
+      "end_iso": "2026-10-17T15:20:45.040+08:00"
+    },
+    {
+      "step": 4,
+      "tool": "rag_rewrite",
+      "input": {
+        "question": "年终奖一般是多少个月工资？"
+      },
+      "start": 1792221645.0403988,
+      "start_iso": "2026-10-17T15:20:45.040+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "tokens": [
+          "年终奖",
+          "一般",
+          "个",
+          "月工资"
+        ],
+        "has_jieba": true
+      },
+      "elapsed_ms": 0,
+      "end": 1792221645.0403988,
+      "end_iso": "2026-10-17T15:20:45.040+08:00"
+    },
+    {
+      "step": 5,
+      "tool": "rag_retrieve",
+      "input": {
+        "question": "年终奖一般是多少个月工资？",
+        "top_k": 5
+      },
+      "start": 1792221645.0403988,
+      "start_iso": "2026-10-17T15:20:45.040+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "vector",
+        "recalled": 15,
+        "fallback_reason": null,
+        "top3": [
+          {
+            "source": "员工手册.md",
+            "page": null,
+            "score": 0.7954,
+            "preview": "- 工资发放日：每月 15 日\n- 年终奖：根据公司业绩和个人绩效发放，一般为 1-3 个月工资\n- 五险一金：入职即缴"
+          },
+          {
+            "source": "员工考勤管理制度.md",
+            "page": null,
+            "score": 0.6183,
+            "preview": "第五条 迟到 30 分钟以内，每次扣款 50 元；迟到超过 30 分钟不足 2 小时，按半日事假处理。\n第六条 月度累计"
+          },
+          {
+            "source": "员工手册.md",
+            "page": null,
+            "score": 0.583,
+            "preview": "公司每年进行两次绩效评估，分别在 6 月和 12 月。\n晋升需满足：当前岗位工作满 1 年，绩效评级为 A 或 B+。"
+          }
+        ],
+        "top_scores": [
+          0.7954,
+          0.6183,
+          0.583,
+          0.5517,
+          0.5461,
+          0.5332,
+          0.5269,
+          0.519,
+          0.5107,
+          0.5105,
+          0.51,
+          0.5043,
+          0.4995,
+          0.4978,
+          0.4843
+        ]
+      },
+      "elapsed_ms": 30,
+      "end": 1792221645.0710883,
+      "end_iso": "2026-10-17T15:20:45.071+08:00"
+    },
+    {
+      "step": 6,
+      "tool": "rag_rerank",
+      "input": {
+        "candidates": 15
+      },
+      "start": 1792221645.0710883,
+      "start_iso": "2026-10-17T15:20:45.071+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "method": "rule-vector-keyword",
+        "weights": {
+          "primary": 0.65,
+          "keyword": 0.35
+        },
+        "top_scores": [
+          0.867,
+          0.4898,
+          0.4249,
+          0.4195,
+          0.4166
+        ]
+      },
+      "elapsed_ms": 0,
+      "end": 1792221645.0710883,
+      "end_iso": "2026-10-17T15:20:45.071+08:00"
+    },
+    {
+      "step": 7,
+      "tool": "rag_generate",
+      "input": {
+        "top_k": 5
+      },
+      "start": 1792221645.0710883,
+      "start_iso": "2026-10-17T15:20:45.071+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "answer": "根据知识库检索：\n[1] - 工资发放日：每月 15 日\n- 年终奖：根据公司业绩和个人绩效发放，一般为 1-3 个月工资\n- 五险一金：入职即缴纳\n[2] 员工入职需提供身份证、学历证明、体检报告等材料。\n试用期一般为 3 个月，表现优异者可提前转正。\n员工离职需提前 30 天提交书面申请。",
+        "mode": "extractive-fallback",
+        "reason": "api_not_configured"
+      },
+      "elapsed_ms": 1,
+      "end": 1792221645.0725236,
+      "end_iso": "2026-10-17T15:20:45.072+08:00"
+    },
+    {
+      "step": 8,
+      "tool": "evidence_check",
+      "input": {
+        "scope": "rag"
+      },
+      "start": 1792221645.0725236,
+      "start_iso": "2026-10-17T15:20:45.072+08:00",
+      "status": "ok",
+      "error": null,
+      "output": {
+        "scope": "rag",
+        "applicable": true,
+        "ok": true,
+        "severity": "none",
+        "issues": [],
+        "evidence_status": "ok"
+      },
+      "elapsed_ms": 0,
+      "end": 1792221645.0725236,
+      "end_iso": "2026-10-17T15:20:45.072+08:00"
+    }
+  ]
+}
