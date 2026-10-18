@@ -63,7 +63,7 @@ flowchart TB
 | 项 | 要求 |
 |---|---|
 | Python | **3.11+**；本轮验收使用 **3.12.10**，其他版本需按依赖兼容情况验证 |
-| 操作系统 | 本轮在 Windows 验证；另提供 Linux / macOS 启动脚本，未在这两种系统上完成同等验收 |
+| 操作系统 | 本轮在 Windows 验证；另提供 Linux / macOS 启动脚本 |
 | 磁盘 | 包内含约 95 MB 的 BGE 模型文件，解压后的项目文件约 100 MB；Python 环境、依赖和重建索引还需额外空间。模型缓存位于 `data/vector_store/models/`；依赖和缓存就绪后可在本地计算嵌入，缓存缺失时可能需要联网下载 |
 | LLM Key | **可选**。不配则进入 MOCK 规则模式，可演示现有问数、文档摘录与澄清流程 |
 
@@ -71,9 +71,12 @@ flowchart TB
 
 ```bash
 python -m venv .venv
-# Windows
+
+# Windows powershell
 .venv\Scripts\activate
-# Linux / macOS / Git Bash
+# Git Bash
+source .venv/Scripts/activate
+# Linux / macOS
 source .venv/bin/activate
 
 pip install -r requirements.txt          # 运行必需
@@ -86,7 +89,7 @@ pip install -r requirements-dev.txt      # 开发测试（pytest）
 
 ```bash
 copy .env.example .env      # Windows
-cp .env.example .env        # Linux / macOS
+cp .env.example .env        # Linux / macOS / Git Bash
 ```
 
 真实模型模式需在 `.env` 中填入 `LLM_API_KEY`。不填时可运行规则模式，`/health` 返回 `"mock": true`；此模式执行本地 SQL、检索文档并组织规则或摘录式回答，不调用外部大模型。
@@ -107,21 +110,21 @@ python scripts/init_data.py
 
 ### 4. 启动后端与前端
 
-```bat
-:: Windows：两个窗口各跑一条
-scripts\start_api.bat        :: 后端 http://127.0.0.1:8000
-scripts\start_ui.bat         :: 前端 http://127.0.0.1:8501
+```bash
+# Windows：两个窗口各跑一条
+scripts\start_api.bat
+scripts\start_ui.bat
 ```
 
 ```bash
-# Linux / macOS / Git Bash
+# Linux / macOS / Git Bash: 两个窗口各跑一条
 bash scripts/start_api.sh
 bash scripts/start_ui.sh
 ```
 
 浏览器打开 <http://127.0.0.1:8501>，接口文档 <http://127.0.0.1:8000/docs>。
 
-### 5. 演示前检查
+### 5. 运行前检查（可选）
 
 ```bash
 python -m pytest -q
