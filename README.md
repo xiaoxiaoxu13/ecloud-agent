@@ -244,7 +244,10 @@ python -m pytest tests/test_routing.py -v    # 路由回归（按 30 题参数�
 
 ```bash
 # 需先启动后端
+# Windows powershell
 .venv\Scripts\python.exe scripts\run_eval.py
+# Git Bash
+python scripts/run_eval.py
 # 或指定地址 / 报告路径
 python scripts/run_eval.py --api http://127.0.0.1:8000 --report data/eval/report.md
 ```
