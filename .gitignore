@@ -43,3 +43,11 @@ Thumbs.db
 ecloud-agent-submission.zip
 ecloud-agent-submission*.zip
 ecloud-agent-submission/
+
+# 测试临时目录（队友产生的）
+data/eval/*_20261017*/
+data/eval/acceptance_final_*/
+data/eval/rag_single_doc_acceptance_*/
+
+# 确保模型不被提交（但随 ZIP 打包）
+data/vector_store/models/
